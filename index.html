@@ -587,7 +587,7 @@ const DEFAULT_SETTINGS = {
   models: { groq: 'openai/gpt-oss-120b', openrouter: 'z-ai/glm-5.3:free', gemini: 'gemini-4-hydrogen' },
   modelLists: {}, voiceURI: '', speakReplies: true, city: '',
   apps: { calendar: true, youtube: true, maps: true, gmail: true, whatsapp: true, chrome: true },
-  voiceId: 'hi', serverVoice: true, engine: 'keyless', phoneVoiceName: '', hinglishVoiceFixed: false, maleAuto: false
+  voiceId: 'hi', serverVoice: true, engine: 'keyless', phoneVoiceName: '', hinglishVoiceFixed: false, maleAuto: false, deep: true
 };
 
 function fixHinglishVoice() {
@@ -1218,6 +1218,9 @@ function playBlob(blob, useChain) {
   }
   el.src = url;
   audioEl = el;
+  try { el.preservesPitch = false; el.webkitPreservesPitch = false; } catch (e) {}
+  el.defaultPlaybackRate = settings.deep === false ? 1 : 0.88;
+  el.playbackRate = settings.deep === false ? 1 : 0.88;
   return new Promise((resolve, reject) => {
     let settled = false;
     const stop = () => { try { el.pause(); } catch (e) {} URL.revokeObjectURL(url); };
@@ -1366,7 +1369,9 @@ function speakSentenceFallback(text) {
   if (!clean) return;
   const u = new SpeechSynthesisUtterance(speechTextFor(clean));
   const L = LANG[settings.lang] || LANG.hinglish;
-  u.lang = L.tts; u.rate = 1;
+  u.lang = L.tts;
+  u.rate = settings.deep === false ? 1 : 0.95;
+  u.pitch = settings.deep === false ? 1 : 0.6;
   let v = phoneVoiceByName(settings.phoneVoiceName);
   if (!v && settings.lang === 'hinglish') v = bestHindiMale();
   if (!v) v = voices.find(x => x.voiceURI === settings.voiceURI);
@@ -1853,6 +1858,11 @@ function openVoice() {
     '<button class="btn ghost" onclick="event.stopPropagation();previewVoice(\'' + v.id + '\',\'groq\')">Hear</button></li>').join('');
   openSheet('<h3>Voice</h3><div class="note" style="margin:0 0 10px">Server voices play as real audio, so the phone volume works properly. Language changes both what it speaks and how it listens.</div>' +
     '<div class="pill-row-l">' + langs + '</div>' +
+    '<div class="app-sub" style="margin:14px 0 4px">Tone</div>' +
+    '<div class="pill-row-l">' +
+      '<button class="pill-btn' + (settings.deep !== false ? ' on' : '') + '" onclick="setDeep(true)">Deeper (male)</button>' +
+      '<button class="pill-btn' + (settings.deep === false ? ' on' : '') + '" onclick="setDeep(false)">Normal</button>' +
+    '</div>' +
     '<div class="app-sub" style="margin:12px 0 4px">This phone\'s voices \u00b7 male and female</div>' +
     '<ul class="apps voice-list">' + phoneRows + '</ul>' +
     '<div class="app-sub" id="voice-keyless-note" style="margin:12px 0 4px">Wide catalogue \u00b7 ' + wideList.length + ' languages, one voice each' + (keylessNote ? ' \u2014 ' + esc(keylessNote) : '') + '</div>' +
@@ -1867,6 +1877,10 @@ function openVoice() {
 }
 function setLang(code) {
   settings.lang = code; saveSettings(); syncLangUI(); loadVoices(); openVoice();
+}
+function setDeep(on) {
+  settings.deep = !!on; saveSettings(); openVoice();
+  toast(on ? 'Deeper voice on' : 'Normal voice');
 }
 function pickPhoneVoice(name) {
   settings.engine = 'phone'; settings.phoneVoiceName = name; engineTriedFallback = false;
@@ -1995,7 +2009,7 @@ function renderStatus() {
   set('st-tts', window.speechSynthesis ? 'available' : 'not in this browser', window.speechSynthesis ? 'ok' : 'bad');
   set('st-voices', String(voices.length));
   const vv = VOICES.concat(keylessLangs.length ? keylessLangs : KLANG_FALLBACK).find(x => x.id === settings.voiceId);
-  set('st-voice', (vv ? vv.name : 'phone') + (settings.serverVoice === false ? ' (phone voice)' : ' (server audio)'));
+  set('st-voice', (vv ? vv.name : (settings.engine === 'phone' ? 'phone voice' : 'server')) + (settings.deep === false ? '' : ' \u00b7 deeper'));
   if ($('st-voice-path')) set('st-voice-path', (voicePath || 'not used yet') + (lastTtsError ? ' - ' + lastTtsError : ''));
   if (lastTtsError) showVoiceBanner('Voice problem: ' + lastTtsError, 'Tap the mic to try again, or pick another voice in Voice.', false);
   else if (voicePath) showVoiceBanner('Voice working: ' + voicePath, '', true);
