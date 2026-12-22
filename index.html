@@ -104,6 +104,13 @@
   .mic-btn{box-shadow:0 12px 30px rgba(200,52,28,.45),0 0 0 8px rgba(255,252,250,.85),0 0 44px rgba(226,73,47,.35)}
   /* ---------- mic level meter ---------- */
   .meter{display:none}
+  #view-home .voice-log,#view-home .card.weather,#view-home .model-chip,#view-home .chips{display:none}
+  #view-home .orb-wrap{margin-top:min(5vh,48px)}
+  .home-reply{max-width:340px;margin:6px auto 0;text-align:center;font-size:17px;line-height:1.42;color:#3a221a;min-height:0}
+  .home-reply:empty{display:none}
+  .voice-banner{margin:10px auto 0;max-width:340px;padding:9px 13px;border-radius:14px;font-size:13px;line-height:1.35;
+    background:rgba(255,246,241,.96);border:1px solid rgba(226,73,47,.28);color:#8a3a24;text-align:center}
+  .voice-banner.ok{background:rgba(240,252,255,.96);border-color:rgba(56,160,240,.30);color:#1c5b7a}
   .meter i{display:block;height:100%;width:0%;border-radius:999px;
     background:linear-gradient(90deg,#f2a08c,#e2492f);transition:width .08s linear}
   /* ---------- polish ---------- */
@@ -265,11 +272,13 @@
           <span class="si-dot"></span><span class="si-label" id="si-label">ready</span>
         </div>
       </div>
+      <div class="voice-banner" id="voice-banner" hidden></div>
       <div class="pill-row">
         <div class="pill"><i class="dot" id="pill-dot"></i><span id="pill-text">Mic off - tap mic</span></div>
         <div class="hint" id="pill-hint">Tap the mic to talk, or type in Chat</div>
         <div class="meter" id="meter" aria-hidden="true"><i id="meter-fill"></i></div>
       </div>
+      <div class="home-reply" id="home-reply"></div>
       <div class="voice-log" id="voice-log">
         <div class="vl-head"><span>Voice log</span><button onclick="clearVoiceLog()">Clear</button></div>
         <div class="vl-body" id="vl-body"></div>
@@ -505,6 +514,30 @@ const VOICES = [
   { id: 'troy', name: 'Troy', note: 'low, male, dry' }
 ];
 
+// The phone's own speech engine has the male Hindi and male Indian English voices
+// that the free web catalogues do not. We list what this device actually has.
+const MALE_NAMES = ['madhur','prabhat','rishi','ravi','aditya','karan','amit','arjun','rahul','male','hemant','kalpana no'];
+const FEMALE_NAMES = ['swara','neerja','kavya','heera','female','aditi','veena','lekha','ananya'];
+function voiceGender(v) {
+  const n = (v.name || '').toLowerCase();
+  if (/\bfemale\b/.test(n)) return 'female';
+  if (/\bmale\b/.test(n)) return 'male';
+  if (MALE_NAMES.some((x) => x !== 'kalpana no' && n.indexOf(x) >= 0)) return 'male';
+  if (FEMALE_NAMES.some((x) => n.indexOf(x) >= 0)) return 'female';
+  return '';
+}
+function phoneVoiceList() {
+  if (!window.speechSynthesis) return [];
+  return speechSynthesis.getVoices().filter((v) => /^(hi|en)[-_]/i.test(v.lang || ''));
+}
+function phoneVoiceByName(name) {
+  return phoneVoiceList().find((v) => v.name === name) || null;
+}
+function bestHindiMale() {
+  const list = phoneVoiceList();
+  return list.find((v) => /^hi/i.test(v.lang) && voiceGender(v) === 'male') || null;
+}
+
 // Wide, keyless voice catalogue: one voice per language, served by the worker.
 // It is a consumer endpoint, so it can break; when it does the picker says so in one line
 // and the six Groq voices above stay as the other group.
@@ -554,14 +587,14 @@ const DEFAULT_SETTINGS = {
   models: { groq: 'openai/gpt-oss-120b', openrouter: 'z-ai/glm-5.3:free', gemini: 'gemini-4-hydrogen' },
   modelLists: {}, voiceURI: '', speakReplies: true, city: '',
   apps: { calendar: true, youtube: true, maps: true, gmail: true, whatsapp: true, chrome: true },
-  voiceId: 'hi', serverVoice: true, engine: 'keyless', hinglishVoiceFixed: false
+  voiceId: 'hi', serverVoice: true, engine: 'keyless', phoneVoiceName: '', hinglishVoiceFixed: false, maleAuto: false
 };
 
 function fixHinglishVoice() {
   // one-time: Hinglish spoken by the Hindi voice instead of an English voice reading Romanized Hindi
   if (settings.hinglishVoiceFixed) return;
   settings.hinglishVoiceFixed = true;
-  if (settings.lang === 'hinglish' && settings.engine !== 'keyless') { settings.engine = 'keyless'; settings.voiceId = 'hi'; }
+  // keep the server voice unless the phone really has a male Hindi voice; that is decided in maybeUseMaleVoice()
   saveSettings();
 }
 function readJSON(key, fallback) {
@@ -1054,6 +1087,7 @@ function renderVoiceLog() {
 }
 function pushVoice(role, text) {
   voiceLog.push({ role: role, text: text, ts: Date.now() });
+  if (role === 'assistant' || role === 'jarvis' || role === 'bot') { const hr = $('home-reply'); if (hr) hr.textContent = text; }
   if (voiceLog.length > 40) voiceLog = voiceLog.slice(-40);
   writeJSON(LS.voice, voiceLog); renderVoiceLog();
 }
@@ -1129,8 +1163,44 @@ function unlockAudio() {
     if (outCtx.state === 'suspended') outCtx.resume().catch(() => {});
   } catch (e) {}
 }
+function maybeUseMaleVoice() {
+  if (settings.lang !== 'hinglish' || settings.maleAuto) return;
+  const m = bestHindiMale();
+  if (!m) return;
+  settings.maleAuto = true;
+  if (settings.engine === 'phone') return; // already on a phone voice
+  settings.engine = 'phone'; settings.phoneVoiceName = m.name; settings.voiceId = 'hi';
+  saveSettings(); renderVoiceChip();
+  showVoiceBanner('Male Hindi voice: ' + m.name, 'Using this phone\'s own voice. Change it in Voice.', true);
+}
+if (window.speechSynthesis) {
+  speechSynthesis.onvoiceschanged = () => { maybeUseMaleVoice(); };
+  setTimeout(maybeUseMaleVoice, 1200);
+  setTimeout(maybeUseMaleVoice, 3000);
+}
+
+let greeted = false;
+function greetOnce() {
+  if (greeted) return;
+  greeted = true;
+  if (!settings.speakReplies) return;
+  setTimeout(() => {
+    enqueueSpeech(speechTextFor(settings.lang === 'english' ? 'Jarvis online. I am listening.' : 'Jarvis online. Main sun raha hoon.'));
+  }, 250);
+}
 ['pointerdown', 'touchstart', 'keydown'].forEach((ev) =>
-  window.addEventListener(ev, unlockAudio, { once: true, passive: true }));
+  window.addEventListener(ev, () => { unlockAudio(); greetOnce(); }, { once: true, passive: true }));
+
+let bannerTimer = 0;
+function showVoiceBanner(title, sub, ok) {
+  const el = $('voice-banner');
+  if (!el) return;
+  el.className = 'voice-banner' + (ok ? ' ok' : '');
+  el.innerHTML = '<b>' + esc(title) + '</b>' + (sub ? '<br>' + esc(sub) : '');
+  el.hidden = false;
+  clearTimeout(bannerTimer);
+  if (ok) bannerTimer = setTimeout(() => { el.hidden = true; }, 5000);
+}
 
 // One utterance, one element. Resolves with how it played, rejects if it stayed silent.
 function playBlob(blob, useChain) {
@@ -1167,11 +1237,27 @@ function playBlob(blob, useChain) {
   });
 }
 
-let voicePath = '';
+let voicePath = '', voiceFallbackNote = '';
 async function pumpAudio() {
   if (audioPlaying || !audioQueue.length) return;
   const text = audioQueue.shift();
   audioPlaying = true;
+  if (settings.engine === 'phone') {
+    if (!window.speechSynthesis || !phoneVoiceList().length) {
+      // this phone lists no voices: use the server voice instead of going silent
+      settings.engine = 'keyless'; settings.voiceId = 'hi'; saveSettings();
+      voiceFallbackNote = 'this phone lists no voices, using the server voice';
+      audioQueue.unshift(text); audioPlaying = false; pumpAudio(); return;
+    }
+    voicePath = 'phone voice';
+    lastTtsError = '';
+    renderStatus();
+    audioPlaying = false;
+    speakSentenceFallback(text);
+    if (audioQueue.length) pumpAudio();
+    else if (streamDone) afterSpeech();
+    return;
+  }
   let blob = null, why = '';
   try { blob = await fetchSpeech(text); }
   catch (e) { why = 'voice server: ' + shortErr(e); }
@@ -1197,10 +1283,13 @@ async function pumpAudio() {
     }
   }
 
-  // step 3: one engine switch, then the phone voice
-  if (settings.engine === 'keyless' && !engineTriedFallback) {
+  // step 3: walk down the engines, then the phone voice. Never silence.
+  if (!engineTriedFallback) {
     engineTriedFallback = true;
-    settings.engine = 'groq'; settings.voiceId = 'autumn'; saveSettings();
+    if (settings.engine === 'keyless') { settings.engine = 'groq'; settings.voiceId = 'autumn'; }
+    else if (settings.engine === 'groq') { settings.engine = 'phone'; }
+    else { settings.engine = 'keyless'; settings.voiceId = 'hi'; }
+    saveSettings(); voiceFallbackNote = 'stepped down to the ' + settings.engine + ' voice';
     audioQueue.unshift(text); audioPlaying = false; pumpAudio(); return;
   }
   audioPlaying = false;
@@ -1260,7 +1349,8 @@ const HINGLISH_MAP = {
 const HINGLISH_RE = /[A-Za-z]+/g;
 function speechTextFor(text) {
   if (settings.lang !== 'hinglish') return text;
-  const hindiVoice = settings.engine === 'keyless' && /^hi(-|$)/.test(settings.voiceId);
+  const pv = phoneVoiceByName(settings.phoneVoiceName);
+  const hindiVoice = /^hi(-|$)/.test(settings.voiceId) || (settings.engine === 'phone' && pv && /^hi/i.test(pv.lang));
   if (!hindiVoice) return text;
   return text.replace(HINGLISH_RE, (m) => HINGLISH_MAP[m.toLowerCase()] || m);
 }
@@ -1274,10 +1364,12 @@ function speakSentenceFallback(text) {
   if (!settings.speakReplies || !window.speechSynthesis) return;
   const clean = cleanForSpeech(text);
   if (!clean) return;
-  const u = new SpeechSynthesisUtterance(clean);
+  const u = new SpeechSynthesisUtterance(speechTextFor(clean));
   const L = LANG[settings.lang] || LANG.hinglish;
   u.lang = L.tts; u.rate = 1;
-  const v = voices.find(x => x.voiceURI === settings.voiceURI);
+  let v = phoneVoiceByName(settings.phoneVoiceName);
+  if (!v && settings.lang === 'hinglish') v = bestHindiMale();
+  if (!v) v = voices.find(x => x.voiceURI === settings.voiceURI);
   if (v) u.voice = v;
   speechQueue++;
   u.onstart = () => { setState('speaking'); playStarted = Date.now(); watchBarge(); };
@@ -1741,6 +1833,15 @@ async function checkProxy() {
 function openVoice() {
   const langs = [['hinglish', 'Hinglish'], ['hindi', 'Hindi'], ['english', 'English']]
     .map(l => '<button class="pill-btn' + (settings.lang === l[0] ? ' on' : '') + '" onclick="setLang(\'' + l[0] + '\')">' + l[1] + '</button>').join('');
+  const pvList = phoneVoiceList();
+  const phoneRows = pvList.length ? pvList.map((v) => {
+    const g = voiceGender(v);
+    const sel = settings.engine === 'phone' && settings.phoneVoiceName === v.name;
+    return '<li onclick="pickPhoneVoice(' + JSON.stringify(v.name).replace(/"/g, '&quot;') + ')" class="' + (sel ? 'sel' : '') + '">' +
+      '<span><b>' + esc(v.name) + (g === 'male' ? ' \u2642' : g === 'female' ? ' \u2640' : '') + '</b>' +
+      '<span class="app-sub">' + esc(v.lang) + (g ? ' \u00b7 ' + g : '') + '</span></span>' +
+      '<button class="btn ghost" onclick="event.stopPropagation();previewPhoneVoice(' + JSON.stringify(v.name).replace(/"/g, '&quot;') + ')">Hear</button></li>';
+  }).join('') : '<li><span><b>No phone voices found</b><span class="app-sub">This browser lists none</span></span></li>';
   const wideList = keylessLangs.length ? keylessLangs : KLANG_FALLBACK;
   const wideRows = wideList.map(v =>
     '<li onclick="pickVoice(\'' + v.id + '\',\'keyless\')" class="' + (settings.engine === 'keyless' && settings.voiceId === v.id ? 'sel' : '') + '">' +
@@ -1752,6 +1853,8 @@ function openVoice() {
     '<button class="btn ghost" onclick="event.stopPropagation();previewVoice(\'' + v.id + '\',\'groq\')">Hear</button></li>').join('');
   openSheet('<h3>Voice</h3><div class="note" style="margin:0 0 10px">Server voices play as real audio, so the phone volume works properly. Language changes both what it speaks and how it listens.</div>' +
     '<div class="pill-row-l">' + langs + '</div>' +
+    '<div class="app-sub" style="margin:12px 0 4px">This phone\'s voices \u00b7 male and female</div>' +
+    '<ul class="apps voice-list">' + phoneRows + '</ul>' +
     '<div class="app-sub" id="voice-keyless-note" style="margin:12px 0 4px">Wide catalogue \u00b7 ' + wideList.length + ' languages, one voice each' + (keylessNote ? ' \u2014 ' + esc(keylessNote) : '') + '</div>' +
     '<ul class="apps voice-list">' + wideRows + '</ul>' +
     '<div class="app-sub" style="margin:14px 0 4px">Groq voices \u00b7 6 voices, English only</div>' +
@@ -1764,6 +1867,20 @@ function openVoice() {
 }
 function setLang(code) {
   settings.lang = code; saveSettings(); syncLangUI(); loadVoices(); openVoice();
+}
+function pickPhoneVoice(name) {
+  settings.engine = 'phone'; settings.phoneVoiceName = name; engineTriedFallback = false;
+  saveSettings(); renderVoiceChip();
+  const v = phoneVoiceByName(name);
+  toast('Voice: ' + (v ? v.name : name));
+  openVoice();
+}
+function previewPhoneVoice(name) {
+  const prev = { e: settings.engine, n: settings.phoneVoiceName };
+  settings.engine = 'phone'; settings.phoneVoiceName = name;
+  audioQueue.length = 0; audioPlaying = false;
+  speakSentenceFallback(settings.lang === 'english' ? 'Hello, I am Jarvis. This is how I sound.' : 'Namaste, main Jarvis hoon. Aisa lagta hai meri awaaz.');
+  setTimeout(() => { settings.engine = prev.e; settings.phoneVoiceName = prev.n; }, 4000);
 }
 function pickVoice(id, engine) {
   settings.voiceId = id; settings.engine = engine || 'groq'; engineTriedFallback = false;
@@ -1785,8 +1902,10 @@ function previewVoice(id, engine) {
 function renderVoiceChip() {
   const all = VOICES.concat(keylessLangs.length ? keylessLangs : KLANG_FALLBACK);
   const v = all.find(x => x.id === settings.voiceId);
+  const pv = phoneVoiceByName(settings.phoneVoiceName);
+  const label = settings.engine === 'phone' ? (pv ? pv.name : 'Phone voice') : (v ? v.name : 'Phone');
   const el = $('chip-voice-s');
-  if (el) el.textContent = (v ? v.name : 'Phone') + (settings.serverVoice === false ? ' (phone)' : '');
+  if (el) el.textContent = label;
 }
 
 function renderApps() {
@@ -1878,6 +1997,8 @@ function renderStatus() {
   const vv = VOICES.concat(keylessLangs.length ? keylessLangs : KLANG_FALLBACK).find(x => x.id === settings.voiceId);
   set('st-voice', (vv ? vv.name : 'phone') + (settings.serverVoice === false ? ' (phone voice)' : ' (server audio)'));
   if ($('st-voice-path')) set('st-voice-path', (voicePath || 'not used yet') + (lastTtsError ? ' - ' + lastTtsError : ''));
+  if (lastTtsError) showVoiceBanner('Voice problem: ' + lastTtsError, 'Tap the mic to try again, or pick another voice in Voice.', false);
+  else if (voicePath) showVoiceBanner('Voice working: ' + voicePath, '', true);
   set('st-tts-err', lastTtsError ? lastTtsError : 'ok', lastTtsError ? 'bad' : 'ok');
   const g = $('st-gain'); if (g) g.textContent = lastGain.toFixed(1) + 'x';
   const bytes = new Blob([JSON.stringify(chats), JSON.stringify(facts), JSON.stringify(settings)]).size;
