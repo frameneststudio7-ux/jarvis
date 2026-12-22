@@ -555,9 +555,16 @@ const DEFAULT_SETTINGS = {
   models: { groq: 'openai/gpt-oss-120b', openrouter: 'z-ai/glm-5.3:free', gemini: 'gemini-4-hydrogen' },
   modelLists: {}, voiceURI: '', speakReplies: true, city: '',
   apps: { calendar: true, youtube: true, maps: true, gmail: true, whatsapp: true, chrome: true },
-  voiceId: 'autumn', serverVoice: true, engine: 'groq'
+  voiceId: 'hi', serverVoice: true, engine: 'keyless', hinglishVoiceFixed: false
 };
 
+function fixHinglishVoice() {
+  // one-time: Hinglish spoken by the Hindi voice instead of an English voice reading Romanized Hindi
+  if (settings.hinglishVoiceFixed) return;
+  settings.hinglishVoiceFixed = true;
+  if (settings.lang === 'hinglish' && settings.engine !== 'keyless') { settings.engine = 'keyless'; settings.voiceId = 'hi'; }
+  saveSettings();
+}
 function readJSON(key, fallback) {
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
   catch (e) { return fallback; }
@@ -568,6 +575,7 @@ function writeJSON(key, value) {
 }
 
 let settings = Object.assign({}, DEFAULT_SETTINGS, readJSON(LS.settings, {}));
+fixHinglishVoice();
 settings.models = Object.assign({}, DEFAULT_SETTINGS.models, settings.models || {});
 settings.modelLists = settings.modelLists || {};
 settings.apps = Object.assign({ calendar: true, youtube: true, maps: true, gmail: true, whatsapp: true, chrome: true }, settings.apps || {});
@@ -1053,6 +1061,41 @@ function clearVoiceLog() { voiceLog = []; writeJSON(LS.voice, voiceLog); renderV
 const audioQueue = [];
 let audioEl = null, audioPlaying = false, ttsFails = 0;
 
+/* ---- loud playback: +7.6 dB into a soft limiter so nothing clips ---- */
+let outCtx = null, outGain = null, outLimiter = null, outClip = null, outSrc = null;
+const SPEECH_GAIN_DB = 9;
+function ensureAudioGraph() {
+  if (outCtx) return true;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  try {
+    outCtx = new AC();
+    outGain = outCtx.createGain();
+    outGain.gain.value = Math.pow(10, SPEECH_GAIN_DB / 20);
+    outLimiter = outCtx.createDynamicsCompressor();
+    outLimiter.threshold.value = -18;
+    outLimiter.knee.value = 0;
+    outLimiter.ratio.value = 6;
+    outLimiter.attack.value = 0.003;
+    outLimiter.release.value = 0.25;
+    outClip = outCtx.createWaveShaper();
+    const n = 2048, c = new Float32Array(n), k = 2;
+    for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; c[i] = Math.tanh(x * k) / Math.tanh(k); }
+    outClip.curve = c; outClip.oversample = '4x';
+    outGain.connect(outLimiter);
+    outLimiter.connect(outClip);
+    outClip.connect(outCtx.destination);
+    return true;
+  } catch (e) { outCtx = null; return false; }
+}
+function hookAudioElement() {
+  if (!audioEl || outSrc || !ensureAudioGraph()) return;
+  try {
+    outSrc = outCtx.createMediaElementSource(audioEl);
+    outSrc.connect(outGain);
+  } catch (e) { outSrc = null; }
+}
+
 function enqueueSpeech(text) {
   const clean = cleanForSpeech(text);
   if (!clean) return;
@@ -1076,6 +1119,8 @@ async function pumpAudio() {
     const blob = await r.blob();
     const url = URL.createObjectURL(blob);
     if (!audioEl) { audioEl = new Audio(); audioEl.preload = 'auto'; }
+    hookAudioElement();
+    if (outCtx && outCtx.state === 'suspended') { try { outCtx.resume(); } catch (e) {} }
     audioEl.src = url;
     audioEl.volume = 1;
     setState('speaking');
@@ -1111,9 +1156,57 @@ async function pumpAudio() {
 let lastTtsError = '', lastGain = 1, engineTriedFallback = false;
 
 /* ---- speech out, sentence by sentence while the answer streams ---- */
+/* Romanized Hinglish read by a Hindi voice gets mangled, so the spoken half is
+   converted word by word: Hindi words go to Devanagari, English words stay as they are. */
+const HINGLISH_MAP = {
+  hai:'है', hain:'हैं', hoon:'हूँ', hu:'हूँ', ho:'हो', hua:'हुआ', hui:'हुई', hue:'हुए',
+  kar:'कर', karo:'करो', karta:'करता', karti:'करती', karna:'करना', kiya:'किया', kiye:'किए',
+  raha:'रहा', rahi:'रही', rahe:'रहे', nahi:'नहीं', nahin:'नहीं', haan:'हाँ', ji:'जी',
+  bhai:'भाई', yaar:'यार', abhi:'अभी', kal:'कल', aaj:'आज', theek:'ठीक', thik:'ठीक',
+  achha:'अच्छा', accha:'अच्छा', bahut:'बहुत', kuch:'कुछ', sab:'सब', log:'लोग',
+  baat:'बात', bolo:'बोलो', bolta:'बोलता', bolti:'बोलती', dekho:'देखो', dekha:'देखा',
+  suno:'सुनो', suna:'सुना', chalo:'चलो', chalta:'चलता', jao:'जाओ', gaya:'गया',
+  gayi:'गई', gaye:'गए', hoga:'होगा', hogi:'होगी', honge:'होंगे', matlab:'मतलब',
+  kaise:'कैसे', kahan:'कहाँ', kab:'कब', kyun:'क्यों', kyon:'क्यों', aur:'और',
+  par:'पर', se:'से', ka:'का', ki:'की', ke:'के', ko:'को', ek:'एक', do:'दो',
+  teen:'तीन', paanch:'पाँच', batao:'बताओ', bata:'बता', samajh:'समझ', samjha:'समझा',
+  pata:'पता', chahiye:'चाहिए', milega:'मिलेगा', milegi:'मिलेगी', mila:'मिला',
+  sakta:'सकता', sakti:'सकती', sakte:'सकते', wala:'वाला', wali:'वाली', wale:'वाले',
+  naam:'नाम', din:'दिन', samay:'समय', waqt:'वक्त', baad:'बाद', pehle:'पहले',
+  phir:'फिर', yahan:'यहाँ', wahan:'वहाँ', aap:'आप', tum:'तुम', main:'मैं', mein:'में',
+  hum:'हम', tumhe:'तुम्हें', mujhe:'मुझे', usko:'उसको', isko:'इसको', unko:'उनको',
+  apna:'अपना', apni:'अपनी', apne:'अपने', koi:'कोई', bhi:'भी', toh:'तो', to:'तो',
+  kya:'क्या', kaun:'कौन', kaisa:'कैसा', kaisi:'कैसी', aisa:'ऐसा', waisa:'वैसा',
+  zyada:'ज़्यादा', kam:'कम', jaldi:'जल्दी', dheere:'धीरे', saath:'साथ', bina:'बिना',
+  liye:'लिए', diya:'दिया', liya:'लिया', le:'ले', lo:'लो', de:'दे', tha:'था', thi:'थी',
+  the:'थे', mausam:'मौसम', subah:'सुबह', shaam:'शाम', raat:'रात', baje:'बजे',
+  alarm:'अलार्म', gaana:'गाना', gana:'गाना', kholo:'खोलो', khol:'खोल', band:'बंद',
+  chalu:'चालू', shuru:'शुरू', khatam:'खत्म', taiyar:'तैयार', tayyar:'तैयार',
+  dost:'दोस्त', ghar:'घर', kaam:'काम', paisa:'पैसा', paise:'पैसे', khana:'खाना',
+  pani:'पानी', chai:'चाय', school:'स्कूल', kitab:'किताब', padhai:'पढ़ाई',
+  batao:'बताओ', sunao:'सुनाओ', dekh:'देख', ruk:'रुक', ruko:'रुको', chup:'चुप',
+  mast:'मस्त', badhiya:'बढ़िया', ganda:'गंदा', thoda:'थोड़ा', thodi:'थोड़ी',
+  bilkul:'बिल्कुल', pakka:'पक्का', shayad:'शायद', zaroor:'ज़रूर', kyunki:'क्योंकि',
+  lekin:'लेकिन', magar:'मगर', agar:'अगर', jab:'जब', tab:'तब', wahi:'वही', yeh:'यह',
+  ye:'ये', woh:'वह', vo:'वो', iska:'इसका', uska:'उसका', hamara:'हमारा', tumhara:'तुम्हारा',
+  mera:'मेरा', meri:'मेरी', mere:'मेरे', tera:'तेरा', teri:'तेरी', bhaiya:'भाईया',
+  didi:'दीदी', maa:'माँ', papa:'पापा', beta:'बेटा', ladka:'लड़का', ladki:'लड़की'
+};
+const HINGLISH_RE = /[A-Za-z]+/g;
+function speechTextFor(text) {
+  if (settings.lang !== 'hinglish') return text;
+  const hindiVoice = settings.engine === 'keyless' && /^hi(-|$)/.test(settings.voiceId);
+  if (!hindiVoice) return text;
+  return text.replace(HINGLISH_RE, (m) => HINGLISH_MAP[m.toLowerCase()] || m);
+}
+function speechTextFor(text) {
+  if (settings.lang !== 'hinglish') return text;
+  return text.replace(/[A-Za-z]+/g, (m) => HINDI_SET.has(m.toLowerCase()) ? toDevanagari(m) : m);
+}
+
 function speakSentence(text) {
   if (!settings.speakReplies) return;
-  if (settings.serverVoice !== false) { enqueueSpeech(text); return; }
+  if (settings.serverVoice !== false) { enqueueSpeech(speechTextFor(text)); return; }
   speakSentenceFallback(text);
 }
 function speakSentenceFallback(text) {
@@ -1367,8 +1460,10 @@ function startListeningCycle() {
 let maxRms = 0, cycleStart = 0, deadMicWarned = false;
 /* ---- barge-in: his voice cuts Jarvis off mid-sentence ---- */
 let bargeRaf = 0, bargeSince = 0, playStarted = 0;
+let echoFloor = 0, tripLevel = 0.10;
 function watchBarge() {
   cancelAnimationFrame(bargeRaf);
+  echoFloor = 0;
   const tick = () => {
     if (!voiceSession || !analyser || state !== 'speaking') { bargeRaf = 0; return; }
     const data = new Uint8Array(analyser.fftSize);
@@ -1376,8 +1471,12 @@ function watchBarge() {
     let sum = 0;
     for (let i = 0; i < data.length; i++) { const v = (data[i] - 128) / 128; sum += v * v; }
     const rms = Math.sqrt(sum / data.length);
-    const graceOver = Date.now() - playStarted > 450;
-    if (graceOver && rms > 0.085) {
+    tripLevel = Math.max(0.10, echoFloor * 2.4);
+    // the speaker now runs ~7.6 dB louder, so the mic hears its own output:
+    // learn the echo floor while speaking and only trip well above it
+    if (rms < tripLevel) echoFloor = echoFloor ? echoFloor * 0.92 + rms * 0.08 : rms;
+    const graceOver = Date.now() - playStarted > 600;
+    if (graceOver && rms > tripLevel) {
       if (!bargeSince) bargeSince = Date.now();
       if (Date.now() - bargeSince > 260) { bargeSince = 0; bargeIn(); return; }
     } else { bargeSince = 0; }
@@ -1619,7 +1718,7 @@ function previewVoice(id, engine) {
   const prev = settings.voiceId, prevEngine = settings.engine;
   settings.voiceId = id; settings.engine = engine || 'groq'; engineTriedFallback = false;
   audioQueue.length = 0; audioPlaying = false;
-  speakSentence(sample);
+  enqueueSpeech(speechTextFor(sample));
   setTimeout(() => { settings.voiceId = prev; settings.engine = prevEngine; engineTriedFallback = false; }, 4000);
 }
 function renderVoiceChip() {
