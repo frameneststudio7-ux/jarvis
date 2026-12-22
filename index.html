@@ -93,8 +93,8 @@
   .brand h1{background:linear-gradient(120deg,#2b1a14 20%,#7a3b2a 60%,#c8341c);-webkit-background-clip:text;background-clip:text;color:transparent}
   .brand p{text-transform:uppercase;letter-spacing:.16em;font-size:10.5px;color:#7a5648}
   .orb-wrap:before{content:'';position:absolute;width:78%;height:78%;border-radius:50%;z-index:0;
-    background:conic-gradient(from 0deg,rgba(255,120,90,.0),rgba(255,120,90,.35),rgba(140,80,200,.35),rgba(255,120,90,0));
-    filter:blur(18px);animation:spin 14s linear infinite}
+    background:conic-gradient(from 0deg,rgba(56,189,248,.0),rgba(56,189,248,.42),rgba(99,102,241,.42),rgba(34,211,238,.35),rgba(56,189,248,0));
+    filter:blur(18px);animation:spin 9s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
   nav{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,246,241,.9));
     box-shadow:0 18px 40px rgba(150,60,38,.24),0 1px 0 rgba(255,255,255,.9) inset}
@@ -103,9 +103,7 @@
   .msg.bot{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,247,243,.9))}
   .mic-btn{box-shadow:0 12px 30px rgba(200,52,28,.45),0 0 0 8px rgba(255,252,250,.85),0 0 44px rgba(226,73,47,.35)}
   /* ---------- mic level meter ---------- */
-  .meter{width:min(70vw,260px);height:7px;border-radius:999px;background:rgba(255,255,255,.55);
-    border:1px solid var(--line);overflow:hidden;opacity:0;transition:opacity .2s;margin-top:2px}
-  .meter.on{opacity:1}
+  .meter{display:none}
   .meter i{display:block;height:100%;width:0%;border-radius:999px;
     background:linear-gradient(90deg,#f2a08c,#e2492f);transition:width .08s linear}
   /* ---------- polish ---------- */
@@ -125,7 +123,7 @@
   .state-icon{backdrop-filter:blur(8px)}
   .voice-list li.sel{border-color:rgba(226,73,47,.55);background:#fff3ee;box-shadow:0 0 0 3px rgba(226,73,47,.10)}
   .orb-wrap:after{content:'';position:absolute;width:70%;height:70%;border-radius:50%;pointer-events:none;
-    background:radial-gradient(circle,rgba(255,160,130,.35),transparent 65%);filter:blur(22px);z-index:0;animation:breathe 6s ease-in-out infinite}
+    background:radial-gradient(circle,rgba(80,205,255,.38),transparent 65%);filter:blur(22px);z-index:0;animation:breathe 5s ease-in-out infinite}
   #orb{position:relative;z-index:1}
   @keyframes breathe{0%,100%{transform:scale(.96);opacity:.75}50%{transform:scale(1.06);opacity:1}}
   /* ---------- state icon + voice log ---------- */
@@ -419,6 +417,7 @@
           <div class="kv"><span>Speech output</span><b id="st-tts">-</b></div>
           <div class="kv"><span>Voices on this phone</span><b id="st-voices">0</b></div>
           <div class="kv"><span>Answer voice</span><b id="st-voice">server</b></div>
+          <div class="kv"><span>Voice path</span><b id="st-voice-path">not used yet</b></div>
           <div class="kv"><span>Server voice status</span><b id="st-tts-err">-</b></div>
           <div class="kv"><span>Last input gain</span><b id="st-gain">-</b></div>
           <div class="note" style="margin-top:8px">Voice input has not been tested on this phone yet. It was built without a microphone, so if the mic does nothing, type in Chat and say so.</div>
@@ -506,6 +505,32 @@ const VOICES = [
   { id: 'troy', name: 'Troy', note: 'low, male, dry' }
 ];
 
+// Wide, keyless voice catalogue: one voice per language, served by the worker.
+// It is a consumer endpoint, so it can break; when it does the picker says so in one line
+// and the six Groq voices above stay as the other group.
+let keylessLangs = [];
+let keylessNote = '';
+const KLANG_FALLBACK = [
+  { id: 'hi', name: 'Hindi' }, { id: 'en-IN', name: 'English (India)' },
+  { id: 'en', name: 'English (US)' }, { id: 'en-GB', name: 'English (UK)' }
+];
+async function loadKeylessVoices() {
+  try {
+    const r = await fetch(PROXY_URL + '/voices');
+    if (!r.ok) throw new Error('voice list ' + r.status);
+    const j = await r.json();
+    const list = (j.voices || []).filter(v => v && v.id);
+    if (!list.length) throw new Error('voice list empty');
+    keylessLangs = list; keylessNote = '';
+  } catch (e) {
+    keylessLangs = KLANG_FALLBACK;
+    keylessNote = 'Wide catalogue did not load (' + String(e.message || e).slice(0, 50) + '). Showing a short list; the Groq voices below still work.';
+  }
+  renderVoiceChip();
+  if ($('voice-keyless-note')) openVoice();
+}
+setTimeout(loadKeylessVoices, 400);
+
 const APPS = [
   { id: 'calendar', name: 'Calendar', sub: 'Google Calendar', url: 'https://calendar.google.com/', words: ['calendar', 'calender', 'kalandar'] },
   { id: 'youtube', name: 'YouTube', sub: 'youtube.com', url: 'https://m.youtube.com/', words: ['youtube', 'yootube', 'video dekho'] },
@@ -529,9 +554,16 @@ const DEFAULT_SETTINGS = {
   models: { groq: 'openai/gpt-oss-120b', openrouter: 'z-ai/glm-5.3:free', gemini: 'gemini-4-hydrogen' },
   modelLists: {}, voiceURI: '', speakReplies: true, city: '',
   apps: { calendar: true, youtube: true, maps: true, gmail: true, whatsapp: true, chrome: true },
-  voiceId: 'autumn', serverVoice: true
+  voiceId: 'hi', serverVoice: true, engine: 'keyless', hinglishVoiceFixed: false
 };
 
+function fixHinglishVoice() {
+  // one-time: Hinglish spoken by the Hindi voice instead of an English voice reading Romanized Hindi
+  if (settings.hinglishVoiceFixed) return;
+  settings.hinglishVoiceFixed = true;
+  if (settings.lang === 'hinglish' && settings.engine !== 'keyless') { settings.engine = 'keyless'; settings.voiceId = 'hi'; }
+  saveSettings();
+}
 function readJSON(key, fallback) {
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
   catch (e) { return fallback; }
@@ -542,6 +574,7 @@ function writeJSON(key, value) {
 }
 
 let settings = Object.assign({}, DEFAULT_SETTINGS, readJSON(LS.settings, {}));
+fixHinglishVoice();
 settings.models = Object.assign({}, DEFAULT_SETTINGS.models, settings.models || {});
 settings.modelLists = settings.modelLists || {};
 settings.apps = Object.assign({ calendar: true, youtube: true, maps: true, gmail: true, whatsapp: true, chrome: true }, settings.apps || {});
@@ -646,7 +679,7 @@ const orb = (() => {
     const dt = Math.min(0.05, (now - t0) / 1000); t0 = now;
     if (!W) resize();
     const cx = W / 2, cy = H / 2;
-    const speed = state === 'thinking' ? 1.7 : state === 'speaking' ? 0.95 : state === 'listening' ? 0.6 : 0.26;
+    const speed = state === 'thinking' ? 2.6 : state === 'speaking' ? 1.4 : state === 'listening' ? 0.95 : 0.45;
     rot += dt * speed;
     spike *= 0.92;
     const breathe = state === 'listening' ? 0.075 * Math.sin(now / 180) + 0.04
@@ -658,27 +691,30 @@ const orb = (() => {
 
     // soft halo that fades out well before the canvas edge
     const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, W * 0.5);
-    glow.addColorStop(0, 'rgba(255,255,255,.85)');
-    glow.addColorStop(0.3, 'rgba(255,196,178,.5)');
-    glow.addColorStop(0.58, 'rgba(255,124,94,.18)');
-    glow.addColorStop(1, 'rgba(255,124,94,0)');
+    glow.addColorStop(0, 'rgba(255,255,255,.9)');
+    glow.addColorStop(0.3, 'rgba(150,235,255,.52)');
+    glow.addColorStop(0.58, 'rgba(56,189,248,.20)');
+    glow.addColorStop(1, 'rgba(56,189,248,0)');
     ctx.fillStyle = glow;
     ctx.beginPath(); ctx.arc(cx, cy, W * 0.5, 0, 6.2832); ctx.fill();
 
     // thin orbit rings hugging the sphere
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.38);
-    ctx.strokeStyle = 'rgba(118,52,168,.40)'; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.ellipse(0, 0, R * 1.13, R * 0.30, rot * 0.22, 0, 6.2832); ctx.stroke();
-    ctx.strokeStyle = 'rgba(226,73,47,.20)';
-    ctx.beginPath(); ctx.ellipse(0, 0, R * 1.24, R * 0.46, -rot * 0.16, 0, 6.2832); ctx.stroke();
+    ctx.strokeStyle = 'rgba(79,70,229,.42)'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.ellipse(0, 0, R * 1.13, R * 0.30, rot * 0.30, 0, 6.2832); ctx.stroke();
+    ctx.strokeStyle = 'rgba(34,211,238,.28)';
+    ctx.beginPath(); ctx.ellipse(0, 0, R * 1.26, R * 0.46, -rot * 0.22, 0, 6.2832); ctx.stroke();
+    // scanning arc that sweeps the shell
+    ctx.strokeStyle = 'rgba(125,240,255,.75)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, R * 1.10, rot * 1.6, rot * 1.6 + 0.55); ctx.stroke();
     ctx.restore();
 
     // bright core
     const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.0);
     core.addColorStop(0, 'rgba(255,255,255,.99)');
-    core.addColorStop(0.42, 'rgba(255,231,224,.92)');
-    core.addColorStop(0.75, 'rgba(255,168,142,.45)');
-    core.addColorStop(1, 'rgba(255,120,90,0)');
+    core.addColorStop(0.42, 'rgba(222,247,255,.94)');
+    core.addColorStop(0.75, 'rgba(96,205,255,.45)');
+    core.addColorStop(1, 'rgba(56,170,255,0)');
     ctx.fillStyle = core;
     ctx.beginPath(); ctx.arc(cx, cy, R * 1.0, 0, 6.2832); ctx.fill();
 
@@ -700,9 +736,9 @@ const orb = (() => {
       const sx = cx + x * rr, sy = cy + y2 * rr;
       const size = 0.45 + depth * 1.1 + rim * 0.35;
       const mix = Math.min(1, Math.max(0, depth * 0.8 + rim * 0.4));
-      const cr = Math.round(148 + mix * 108);
-      const cg = Math.round(50 + mix * 30);
-      const cb = Math.round(192 - mix * 152);
+      const cr = Math.round(42 + mix * 96);
+      const cg = Math.round(120 + mix * 118);
+      const cb = Math.round(206 + mix * 46);
       const alpha = (0.16 + depth * 0.45) * (0.32 + rim * 1.05);
       ctx.fillStyle = 'rgba(' + cr + ',' + cg + ',' + cb + ',' + alpha.toFixed(3) + ')';
       ctx.beginPath(); ctx.arc(sx, sy, size, 0, 6.2832); ctx.fill();
@@ -711,15 +747,15 @@ const orb = (() => {
     // bright heart drawn over the shell so the middle glows white
     ctx.globalCompositeOperation = 'lighter';
     const heart = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.46);
-    heart.addColorStop(0, 'rgba(255,255,255,.46)');
-    heart.addColorStop(0.55, 'rgba(255,226,216,.18)');
-    heart.addColorStop(1, 'rgba(255,150,120,0)');
+    heart.addColorStop(0, 'rgba(255,255,255,.50)');
+    heart.addColorStop(0.55, 'rgba(196,246,255,.20)');
+    heart.addColorStop(1, 'rgba(56,189,248,0)');
     ctx.fillStyle = heart;
     ctx.beginPath(); ctx.arc(cx, cy, R * 0.46, 0, 6.2832); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
 
     // crisp edge so the shell reads as a sphere, not a cloud
-    ctx.strokeStyle = 'rgba(152,62,188,.22)'; ctx.lineWidth = 1.1;
+    ctx.strokeStyle = 'rgba(56,160,240,.24)'; ctx.lineWidth = 1.1;
     ctx.beginPath(); ctx.arc(cx, cy, R * 1.02, 0, 6.2832); ctx.stroke();
 
     requestAnimationFrame(frame);
@@ -1027,59 +1063,211 @@ function clearVoiceLog() { voiceLog = []; writeJSON(LS.voice, voiceLog); renderV
 const audioQueue = [];
 let audioEl = null, audioPlaying = false, ttsFails = 0;
 
+/* ---- loud playback: +7.6 dB into a soft limiter so nothing clips ---- */
+let outCtx = null, outGain = null, outLimiter = null, outClip = null, outSrc = null;
+const SPEECH_GAIN_DB = 9;
+function ensureAudioGraph() {
+  if (outCtx) return true;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  try {
+    outCtx = new AC();
+    outGain = outCtx.createGain();
+    outGain.gain.value = Math.pow(10, SPEECH_GAIN_DB / 20);
+    outLimiter = outCtx.createDynamicsCompressor();
+    outLimiter.threshold.value = -18;
+    outLimiter.knee.value = 0;
+    outLimiter.ratio.value = 6;
+    outLimiter.attack.value = 0.003;
+    outLimiter.release.value = 0.25;
+    outClip = outCtx.createWaveShaper();
+    const n = 2048, c = new Float32Array(n), k = 2;
+    for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; c[i] = Math.tanh(x * k) / Math.tanh(k); }
+    outClip.curve = c; outClip.oversample = '4x';
+    outGain.connect(outLimiter);
+    outLimiter.connect(outClip);
+    outClip.connect(outCtx.destination);
+    return true;
+  } catch (e) { outCtx = null; return false; }
+}
+function hookAudioElement() {
+  if (!audioEl || outSrc || !ensureAudioGraph()) return;
+  try {
+    outSrc = outCtx.createMediaElementSource(audioEl);
+    outSrc.connect(outGain);
+  } catch (e) { outSrc = null; }
+}
+
 function enqueueSpeech(text) {
   const clean = cleanForSpeech(text);
   if (!clean) return;
   audioQueue.push(clean);
   pumpAudio();
 }
+function shortErr(e) { return String((e && e.message) || e || 'unknown').slice(0, 70); }
+
+async function fetchSpeech(text) {
+  const wide = settings.engine === 'keyless';
+  const r = await fetch(PROXY_URL + (wide ? '/tts' : '/speak'), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: text.slice(0, 500), voice: settings.voiceId })
+  });
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    throw new Error(j.error || ('voice server ' + r.status));
+  }
+  const b = await r.blob();
+  if (!b || b.size < 800) throw new Error('voice server sent no audio');
+  return b;
+}
+
+// The audio context is created and resumed on a real tap, never mid-fetch:
+// on Android a context born outside a gesture can stay suspended and play nothing.
+function unlockAudio() {
+  try {
+    if (!ensureAudioGraph()) return;
+    if (outCtx.state === 'suspended') outCtx.resume().catch(() => {});
+  } catch (e) {}
+}
+['pointerdown', 'touchstart', 'keydown'].forEach((ev) =>
+  window.addEventListener(ev, unlockAudio, { once: true, passive: true }));
+
+// One utterance, one element. Resolves with how it played, rejects if it stayed silent.
+function playBlob(blob, useChain) {
+  const url = URL.createObjectURL(blob);
+  const el = new Audio();
+  el.preload = 'auto';
+  el.volume = 1;
+  let how = 'plain';
+  if (useChain && ensureAudioGraph() && outCtx.state === 'running') {
+    try {
+      const src = outCtx.createMediaElementSource(el);
+      src.connect(outGain);
+      how = 'boosted';
+    } catch (e) { how = 'plain'; }
+  }
+  el.src = url;
+  audioEl = el;
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const stop = () => { try { el.pause(); } catch (e) {} URL.revokeObjectURL(url); };
+    const ok = () => { if (settled) return; settled = true; stop(); resolve(how); };
+    const bad = (why) => { if (settled) return; settled = true; stop(); reject(new Error(why)); };
+    el.onended = ok;
+    el.onerror = () => bad('audio decode error ' + (el.error ? el.error.code : '?'));
+    setState('speaking');
+    playStarted = Date.now();
+    watchBarge();
+    el.play().then(() => {
+      setTimeout(() => {
+        if (settled) return;
+        if (el.paused || el.currentTime < 0.15) bad('playback did not start (audio blocked)');
+      }, 700);
+    }).catch((e) => bad('play blocked: ' + ((e && e.name) || 'error')));
+  });
+}
+
+let voicePath = '';
 async function pumpAudio() {
   if (audioPlaying || !audioQueue.length) return;
   const text = audioQueue.shift();
   audioPlaying = true;
-  try {
-    const r = await fetch(PROXY_URL + '/speak', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: text.slice(0, 500), voice: settings.voiceId })
-    });
-    if (!r.ok) {
-      const j = await r.json().catch(() => ({}));
-      throw new Error(j.error || ('tts ' + r.status));
+  let blob = null, why = '';
+  try { blob = await fetchSpeech(text); }
+  catch (e) { why = 'voice server: ' + shortErr(e); }
+
+  if (blob) {
+    // step 1: boosted chain, step 2: plain element with no processing
+    for (const mode of ['chain', 'plain']) {
+      try {
+        const how = await playBlob(blob, mode === 'chain');
+        voicePath = how === 'boosted' ? 'server voice, boosted' : 'server voice, plain';
+        lastTtsError = mode === 'plain' ? 'Boosted audio failed (' + why + '), played plain' : '';
+        ttsFails = 0;
+        renderStatus();
+        audioPlaying = false;
+        if (audioQueue.length) return pumpAudio();
+        if (streamDone) afterSpeech();
+        return;
+      } catch (e) {
+        why = shortErr(e);
+        lastTtsError = why;
+        renderStatus();
+      }
     }
-    const blob = await r.blob();
-    const url = URL.createObjectURL(blob);
-    if (!audioEl) { audioEl = new Audio(); audioEl.preload = 'auto'; }
-    audioEl.src = url;
-    audioEl.volume = 1;
-    setState('speaking');
-    playStarted = Date.now(); watchBarge();
-    await new Promise((resolve) => {
-      const done = () => { audioEl.onended = null; audioEl.onerror = null; URL.revokeObjectURL(url); resolve(); };
-      audioEl.onended = done;
-      audioEl.onerror = done;
-      audioEl.play().catch(() => done());
-    });
-    ttsFails = 0;
-    audioPlaying = false;
-    if (audioQueue.length) pumpAudio();
-    else if (streamDone) afterSpeech();
-  } catch (err) {
-    audioPlaying = false;
-    ttsFails++;
-    lastTtsError = String(err.message || err).slice(0, 120);
-    renderStatus();
-    // fall back to the phone's own voice for this and the rest of the answer
-    speakSentenceFallback(text);
-    if (audioQueue.length) pumpAudio();
-    else if (streamDone) afterSpeech();
   }
+
+  // step 3: one engine switch, then the phone voice
+  if (settings.engine === 'keyless' && !engineTriedFallback) {
+    engineTriedFallback = true;
+    settings.engine = 'groq'; settings.voiceId = 'autumn'; saveSettings();
+    audioQueue.unshift(text); audioPlaying = false; pumpAudio(); return;
+  }
+  audioPlaying = false;
+  ttsFails++;
+  voicePath = 'phone voice';
+  lastTtsError = why || lastTtsError;
+  renderStatus();
+  if (!window.speechSynthesis) {
+    toast('No voice available on this phone: ' + (why || 'unknown reason'));
+    if (audioQueue.length) { audioQueue.length = 0; }
+    if (streamDone) afterSpeech();
+    return;
+  }
+  speakSentenceFallback(text);
+  if (audioQueue.length) pumpAudio();
+  else if (streamDone) afterSpeech();
 }
-let lastTtsError = '', lastGain = 1;
+let lastTtsError = '', lastGain = 1, engineTriedFallback = false;
 
 /* ---- speech out, sentence by sentence while the answer streams ---- */
+/* Romanized Hinglish read by a Hindi voice gets mangled, so the spoken half is
+   converted word by word: Hindi words go to Devanagari, English words stay as they are. */
+const HINGLISH_MAP = {
+  hai:'है', hain:'हैं', hoon:'हूँ', hu:'हूँ', ho:'हो', hua:'हुआ', hui:'हुई', hue:'हुए',
+  kar:'कर', karo:'करो', karta:'करता', karti:'करती', karna:'करना', kiya:'किया', kiye:'किए',
+  raha:'रहा', rahi:'रही', rahe:'रहे', nahi:'नहीं', nahin:'नहीं', haan:'हाँ', ji:'जी',
+  bhai:'भाई', yaar:'यार', abhi:'अभी', kal:'कल', aaj:'आज', theek:'ठीक', thik:'ठीक',
+  achha:'अच्छा', accha:'अच्छा', bahut:'बहुत', kuch:'कुछ', sab:'सब', log:'लोग',
+  baat:'बात', bolo:'बोलो', bolta:'बोलता', bolti:'बोलती', dekho:'देखो', dekha:'देखा',
+  suno:'सुनो', suna:'सुना', chalo:'चलो', chalta:'चलता', jao:'जाओ', gaya:'गया',
+  gayi:'गई', gaye:'गए', hoga:'होगा', hogi:'होगी', honge:'होंगे', matlab:'मतलब',
+  kaise:'कैसे', kahan:'कहाँ', kab:'कब', kyun:'क्यों', kyon:'क्यों', aur:'और',
+  par:'पर', se:'से', ka:'का', ki:'की', ke:'के', ko:'को', ek:'एक', do:'दो',
+  teen:'तीन', paanch:'पाँच', batao:'बताओ', bata:'बता', samajh:'समझ', samjha:'समझा',
+  pata:'पता', chahiye:'चाहिए', milega:'मिलेगा', milegi:'मिलेगी', mila:'मिला',
+  sakta:'सकता', sakti:'सकती', sakte:'सकते', wala:'वाला', wali:'वाली', wale:'वाले',
+  naam:'नाम', din:'दिन', samay:'समय', waqt:'वक्त', baad:'बाद', pehle:'पहले',
+  phir:'फिर', yahan:'यहाँ', wahan:'वहाँ', aap:'आप', tum:'तुम', main:'मैं', mein:'में',
+  hum:'हम', tumhe:'तुम्हें', mujhe:'मुझे', usko:'उसको', isko:'इसको', unko:'उनको',
+  apna:'अपना', apni:'अपनी', apne:'अपने', koi:'कोई', bhi:'भी', toh:'तो', to:'तो',
+  kya:'क्या', kaun:'कौन', kaisa:'कैसा', kaisi:'कैसी', aisa:'ऐसा', waisa:'वैसा',
+  zyada:'ज़्यादा', kam:'कम', jaldi:'जल्दी', dheere:'धीरे', saath:'साथ', bina:'बिना',
+  liye:'लिए', diya:'दिया', liya:'लिया', le:'ले', lo:'लो', de:'दे', tha:'था', thi:'थी',
+  the:'थे', mausam:'मौसम', subah:'सुबह', shaam:'शाम', raat:'रात', baje:'बजे',
+  alarm:'अलार्म', gaana:'गाना', gana:'गाना', kholo:'खोलो', khol:'खोल', band:'बंद',
+  chalu:'चालू', shuru:'शुरू', khatam:'खत्म', taiyar:'तैयार', tayyar:'तैयार',
+  dost:'दोस्त', ghar:'घर', kaam:'काम', paisa:'पैसा', paise:'पैसे', khana:'खाना',
+  pani:'पानी', chai:'चाय', school:'स्कूल', kitab:'किताब', padhai:'पढ़ाई',
+  batao:'बताओ', sunao:'सुनाओ', dekh:'देख', ruk:'रुक', ruko:'रुको', chup:'चुप',
+  mast:'मस्त', badhiya:'बढ़िया', ganda:'गंदा', thoda:'थोड़ा', thodi:'थोड़ी',
+  bilkul:'बिल्कुल', pakka:'पक्का', shayad:'शायद', zaroor:'ज़रूर', kyunki:'क्योंकि',
+  lekin:'लेकिन', magar:'मगर', agar:'अगर', jab:'जब', tab:'तब', wahi:'वही', yeh:'यह',
+  ye:'ये', woh:'वह', vo:'वो', iska:'इसका', uska:'उसका', hamara:'हमारा', tumhara:'तुम्हारा',
+  mera:'मेरा', meri:'मेरी', mere:'मेरे', tera:'तेरा', teri:'तेरी', bhaiya:'भाईया',
+  didi:'दीदी', maa:'माँ', papa:'पापा', beta:'बेटा', ladka:'लड़का', ladki:'लड़की'
+};
+const HINGLISH_RE = /[A-Za-z]+/g;
+function speechTextFor(text) {
+  if (settings.lang !== 'hinglish') return text;
+  const hindiVoice = settings.engine === 'keyless' && /^hi(-|$)/.test(settings.voiceId);
+  if (!hindiVoice) return text;
+  return text.replace(HINGLISH_RE, (m) => HINGLISH_MAP[m.toLowerCase()] || m);
+}
+
 function speakSentence(text) {
   if (!settings.speakReplies) return;
-  if (settings.serverVoice !== false) { enqueueSpeech(text); return; }
+  if (settings.serverVoice !== false) { enqueueSpeech(speechTextFor(text)); return; }
   speakSentenceFallback(text);
 }
 function speakSentenceFallback(text) {
@@ -1333,8 +1521,10 @@ function startListeningCycle() {
 let maxRms = 0, cycleStart = 0, deadMicWarned = false;
 /* ---- barge-in: his voice cuts Jarvis off mid-sentence ---- */
 let bargeRaf = 0, bargeSince = 0, playStarted = 0;
+let echoFloor = 0, tripLevel = 0.10;
 function watchBarge() {
   cancelAnimationFrame(bargeRaf);
+  echoFloor = 0;
   const tick = () => {
     if (!voiceSession || !analyser || state !== 'speaking') { bargeRaf = 0; return; }
     const data = new Uint8Array(analyser.fftSize);
@@ -1342,8 +1532,12 @@ function watchBarge() {
     let sum = 0;
     for (let i = 0; i < data.length; i++) { const v = (data[i] - 128) / 128; sum += v * v; }
     const rms = Math.sqrt(sum / data.length);
-    const graceOver = Date.now() - playStarted > 450;
-    if (graceOver && rms > 0.085) {
+    tripLevel = Math.max(0.10, echoFloor * 2.4);
+    // the speaker now runs ~7.6 dB louder, so the mic hears its own output:
+    // learn the echo floor while speaking and only trip well above it
+    if (rms < tripLevel) echoFloor = echoFloor ? echoFloor * 0.92 + rms * 0.08 : rms;
+    const graceOver = Date.now() - playStarted > 600;
+    if (graceOver && rms > tripLevel) {
       if (!bargeSince) bargeSince = Date.now();
       if (Date.now() - bargeSince > 260) { bargeSince = 0; bargeIn(); return; }
     } else { bargeSince = 0; }
@@ -1547,12 +1741,20 @@ async function checkProxy() {
 function openVoice() {
   const langs = [['hinglish', 'Hinglish'], ['hindi', 'Hindi'], ['english', 'English']]
     .map(l => '<button class="pill-btn' + (settings.lang === l[0] ? ' on' : '') + '" onclick="setLang(\'' + l[0] + '\')">' + l[1] + '</button>').join('');
+  const wideList = keylessLangs.length ? keylessLangs : KLANG_FALLBACK;
+  const wideRows = wideList.map(v =>
+    '<li onclick="pickVoice(\'' + v.id + '\',\'keyless\')" class="' + (settings.engine === 'keyless' && settings.voiceId === v.id ? 'sel' : '') + '">' +
+    '<span><b>' + esc(v.name) + '</b><span class="app-sub">' + esc(v.id) + ' \u00b7 wide catalogue</span></span>' +
+    '<button class="btn ghost" onclick="event.stopPropagation();previewVoice(\'' + v.id + '\',\'keyless\')">Hear</button></li>').join('');
   const rows = VOICES.map(v =>
-    '<li onclick="pickVoice(\'' + v.id + '\')" class="' + (settings.voiceId === v.id ? 'sel' : '') + '">' +
+    '<li onclick="pickVoice(\'' + v.id + '\',\'groq\')" class="' + (settings.engine !== 'keyless' && settings.voiceId === v.id ? 'sel' : '') + '">' +
     '<span><b>' + esc(v.name) + '</b><span class="app-sub">' + esc(v.note) + '</span></span>' +
-    '<button class="btn ghost" onclick="event.stopPropagation();previewVoice(\'' + v.id + '\')">Hear</button></li>').join('');
+    '<button class="btn ghost" onclick="event.stopPropagation();previewVoice(\'' + v.id + '\',\'groq\')">Hear</button></li>').join('');
   openSheet('<h3>Voice</h3><div class="note" style="margin:0 0 10px">Server voices play as real audio, so the phone volume works properly. Language changes both what it speaks and how it listens.</div>' +
     '<div class="pill-row-l">' + langs + '</div>' +
+    '<div class="app-sub" id="voice-keyless-note" style="margin:12px 0 4px">Wide catalogue \u00b7 ' + wideList.length + ' languages, one voice each' + (keylessNote ? ' \u2014 ' + esc(keylessNote) : '') + '</div>' +
+    '<ul class="apps voice-list">' + wideRows + '</ul>' +
+    '<div class="app-sub" style="margin:14px 0 4px">Groq voices \u00b7 6 voices, English only</div>' +
     '<ul class="apps voice-list">' + rows + '</ul>' +
     '<div class="field" style="margin-top:12px"><label>If the server voice fails</label><select id="voice-mode">' +
     '<option value="1"' + (settings.serverVoice !== false ? ' selected' : '') + '>Fall back to the phone voice</option>' +
@@ -1563,23 +1765,26 @@ function openVoice() {
 function setLang(code) {
   settings.lang = code; saveSettings(); syncLangUI(); loadVoices(); openVoice();
 }
-function pickVoice(id) {
-  settings.voiceId = id; saveSettings(); renderVoiceChip();
-  toast('Voice: ' + (VOICES.find(v => v.id === id) || {}).name);
+function pickVoice(id, engine) {
+  settings.voiceId = id; settings.engine = engine || 'groq'; engineTriedFallback = false;
+  saveSettings(); renderVoiceChip();
+  const all = VOICES.concat(keylessLangs.length ? keylessLangs : KLANG_FALLBACK);
+  toast('Voice: ' + ((all.find(v => v.id === id) || {}).name || id));
   openVoice();
 }
-function previewVoice(id) {
+function previewVoice(id, engine) {
   const sample = settings.lang === 'english'
     ? 'Hello, I am Jarvis. This is how I sound.'
     : 'Namaste, main Jarvis hoon. Aisa lagta hai meri awaaz.';
-  const prev = settings.voiceId;
-  settings.voiceId = id;
+  const prev = settings.voiceId, prevEngine = settings.engine;
+  settings.voiceId = id; settings.engine = engine || 'groq'; engineTriedFallback = false;
   audioQueue.length = 0; audioPlaying = false;
-  speakSentence(sample);
-  setTimeout(() => { settings.voiceId = prev; }, 1200);
+  enqueueSpeech(speechTextFor(sample));
+  setTimeout(() => { settings.voiceId = prev; settings.engine = prevEngine; engineTriedFallback = false; }, 4000);
 }
 function renderVoiceChip() {
-  const v = VOICES.find(x => x.id === settings.voiceId);
+  const all = VOICES.concat(keylessLangs.length ? keylessLangs : KLANG_FALLBACK);
+  const v = all.find(x => x.id === settings.voiceId);
   const el = $('chip-voice-s');
   if (el) el.textContent = (v ? v.name : 'Phone') + (settings.serverVoice === false ? ' (phone)' : '');
 }
@@ -1670,8 +1875,9 @@ function renderStatus() {
   set('st-sr', SR ? 'available (untested on this phone)' : 'not in this browser', SR ? 'ok' : 'bad');
   set('st-tts', window.speechSynthesis ? 'available' : 'not in this browser', window.speechSynthesis ? 'ok' : 'bad');
   set('st-voices', String(voices.length));
-  const vv = VOICES.find(x => x.id === settings.voiceId);
+  const vv = VOICES.concat(keylessLangs.length ? keylessLangs : KLANG_FALLBACK).find(x => x.id === settings.voiceId);
   set('st-voice', (vv ? vv.name : 'phone') + (settings.serverVoice === false ? ' (phone voice)' : ' (server audio)'));
+  if ($('st-voice-path')) set('st-voice-path', (voicePath || 'not used yet') + (lastTtsError ? ' - ' + lastTtsError : ''));
   set('st-tts-err', lastTtsError ? lastTtsError : 'ok', lastTtsError ? 'bad' : 'ok');
   const g = $('st-gain'); if (g) g.textContent = lastGain.toFixed(1) + 'x';
   const bytes = new Blob([JSON.stringify(chats), JSON.stringify(facts), JSON.stringify(settings)]).size;
