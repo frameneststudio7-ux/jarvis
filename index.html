@@ -506,6 +506,32 @@ const VOICES = [
   { id: 'troy', name: 'Troy', note: 'low, male, dry' }
 ];
 
+// Wide, keyless voice catalogue: one voice per language, served by the worker.
+// It is a consumer endpoint, so it can break; when it does the picker says so in one line
+// and the six Groq voices above stay as the other group.
+let keylessLangs = [];
+let keylessNote = '';
+const KLANG_FALLBACK = [
+  { id: 'hi', name: 'Hindi' }, { id: 'en-IN', name: 'English (India)' },
+  { id: 'en', name: 'English (US)' }, { id: 'en-GB', name: 'English (UK)' }
+];
+async function loadKeylessVoices() {
+  try {
+    const r = await fetch(PROXY_URL + '/voices');
+    if (!r.ok) throw new Error('voice list ' + r.status);
+    const j = await r.json();
+    const list = (j.voices || []).filter(v => v && v.id);
+    if (!list.length) throw new Error('voice list empty');
+    keylessLangs = list; keylessNote = '';
+  } catch (e) {
+    keylessLangs = KLANG_FALLBACK;
+    keylessNote = 'Wide catalogue did not load (' + String(e.message || e).slice(0, 50) + '). Showing a short list; the Groq voices below still work.';
+  }
+  renderVoiceChip();
+  if ($('voice-keyless-note')) openVoice();
+}
+setTimeout(loadKeylessVoices, 400);
+
 const APPS = [
   { id: 'calendar', name: 'Calendar', sub: 'Google Calendar', url: 'https://calendar.google.com/', words: ['calendar', 'calender', 'kalandar'] },
   { id: 'youtube', name: 'YouTube', sub: 'youtube.com', url: 'https://m.youtube.com/', words: ['youtube', 'yootube', 'video dekho'] },
@@ -529,7 +555,7 @@ const DEFAULT_SETTINGS = {
   models: { groq: 'openai/gpt-oss-120b', openrouter: 'z-ai/glm-5.3:free', gemini: 'gemini-4-hydrogen' },
   modelLists: {}, voiceURI: '', speakReplies: true, city: '',
   apps: { calendar: true, youtube: true, maps: true, gmail: true, whatsapp: true, chrome: true },
-  voiceId: 'autumn', serverVoice: true
+  voiceId: 'autumn', serverVoice: true, engine: 'groq'
 };
 
 function readJSON(key, fallback) {
@@ -1038,7 +1064,8 @@ async function pumpAudio() {
   const text = audioQueue.shift();
   audioPlaying = true;
   try {
-    const r = await fetch(PROXY_URL + '/speak', {
+    const wide = settings.engine === 'keyless';
+    const r = await fetch(PROXY_URL + (wide ? '/tts' : '/speak'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: text.slice(0, 500), voice: settings.voiceId })
     });
@@ -1068,13 +1095,20 @@ async function pumpAudio() {
     ttsFails++;
     lastTtsError = String(err.message || err).slice(0, 120);
     renderStatus();
+    if (settings.engine === 'keyless' && !engineTriedFallback) {
+      // one automatic engine switch, then the phone voice
+      engineTriedFallback = true;
+      settings.engine = 'groq'; settings.voiceId = 'autumn'; saveSettings();
+      toast('Wide voice failed, using a Groq voice');
+      audioQueue.unshift(text); pumpAudio(); return;
+    }
     // fall back to the phone's own voice for this and the rest of the answer
     speakSentenceFallback(text);
     if (audioQueue.length) pumpAudio();
     else if (streamDone) afterSpeech();
   }
 }
-let lastTtsError = '', lastGain = 1;
+let lastTtsError = '', lastGain = 1, engineTriedFallback = false;
 
 /* ---- speech out, sentence by sentence while the answer streams ---- */
 function speakSentence(text) {
@@ -1547,12 +1581,20 @@ async function checkProxy() {
 function openVoice() {
   const langs = [['hinglish', 'Hinglish'], ['hindi', 'Hindi'], ['english', 'English']]
     .map(l => '<button class="pill-btn' + (settings.lang === l[0] ? ' on' : '') + '" onclick="setLang(\'' + l[0] + '\')">' + l[1] + '</button>').join('');
+  const wideList = keylessLangs.length ? keylessLangs : KLANG_FALLBACK;
+  const wideRows = wideList.map(v =>
+    '<li onclick="pickVoice(\'' + v.id + '\',\'keyless\')" class="' + (settings.engine === 'keyless' && settings.voiceId === v.id ? 'sel' : '') + '">' +
+    '<span><b>' + esc(v.name) + '</b><span class="app-sub">' + esc(v.id) + ' \u00b7 wide catalogue</span></span>' +
+    '<button class="btn ghost" onclick="event.stopPropagation();previewVoice(\'' + v.id + '\',\'keyless\')">Hear</button></li>').join('');
   const rows = VOICES.map(v =>
-    '<li onclick="pickVoice(\'' + v.id + '\')" class="' + (settings.voiceId === v.id ? 'sel' : '') + '">' +
+    '<li onclick="pickVoice(\'' + v.id + '\',\'groq\')" class="' + (settings.engine !== 'keyless' && settings.voiceId === v.id ? 'sel' : '') + '">' +
     '<span><b>' + esc(v.name) + '</b><span class="app-sub">' + esc(v.note) + '</span></span>' +
-    '<button class="btn ghost" onclick="event.stopPropagation();previewVoice(\'' + v.id + '\')">Hear</button></li>').join('');
+    '<button class="btn ghost" onclick="event.stopPropagation();previewVoice(\'' + v.id + '\',\'groq\')">Hear</button></li>').join('');
   openSheet('<h3>Voice</h3><div class="note" style="margin:0 0 10px">Server voices play as real audio, so the phone volume works properly. Language changes both what it speaks and how it listens.</div>' +
     '<div class="pill-row-l">' + langs + '</div>' +
+    '<div class="app-sub" id="voice-keyless-note" style="margin:12px 0 4px">Wide catalogue \u00b7 ' + wideList.length + ' languages, one voice each' + (keylessNote ? ' \u2014 ' + esc(keylessNote) : '') + '</div>' +
+    '<ul class="apps voice-list">' + wideRows + '</ul>' +
+    '<div class="app-sub" style="margin:14px 0 4px">Groq voices \u00b7 6 voices, English only</div>' +
     '<ul class="apps voice-list">' + rows + '</ul>' +
     '<div class="field" style="margin-top:12px"><label>If the server voice fails</label><select id="voice-mode">' +
     '<option value="1"' + (settings.serverVoice !== false ? ' selected' : '') + '>Fall back to the phone voice</option>' +
@@ -1563,23 +1605,26 @@ function openVoice() {
 function setLang(code) {
   settings.lang = code; saveSettings(); syncLangUI(); loadVoices(); openVoice();
 }
-function pickVoice(id) {
-  settings.voiceId = id; saveSettings(); renderVoiceChip();
-  toast('Voice: ' + (VOICES.find(v => v.id === id) || {}).name);
+function pickVoice(id, engine) {
+  settings.voiceId = id; settings.engine = engine || 'groq'; engineTriedFallback = false;
+  saveSettings(); renderVoiceChip();
+  const all = VOICES.concat(keylessLangs.length ? keylessLangs : KLANG_FALLBACK);
+  toast('Voice: ' + ((all.find(v => v.id === id) || {}).name || id));
   openVoice();
 }
-function previewVoice(id) {
+function previewVoice(id, engine) {
   const sample = settings.lang === 'english'
     ? 'Hello, I am Jarvis. This is how I sound.'
     : 'Namaste, main Jarvis hoon. Aisa lagta hai meri awaaz.';
-  const prev = settings.voiceId;
-  settings.voiceId = id;
+  const prev = settings.voiceId, prevEngine = settings.engine;
+  settings.voiceId = id; settings.engine = engine || 'groq'; engineTriedFallback = false;
   audioQueue.length = 0; audioPlaying = false;
   speakSentence(sample);
-  setTimeout(() => { settings.voiceId = prev; }, 1200);
+  setTimeout(() => { settings.voiceId = prev; settings.engine = prevEngine; engineTriedFallback = false; }, 4000);
 }
 function renderVoiceChip() {
-  const v = VOICES.find(x => x.id === settings.voiceId);
+  const all = VOICES.concat(keylessLangs.length ? keylessLangs : KLANG_FALLBACK);
+  const v = all.find(x => x.id === settings.voiceId);
   const el = $('chip-voice-s');
   if (el) el.textContent = (v ? v.name : 'Phone') + (settings.serverVoice === false ? ' (phone)' : '');
 }
@@ -1670,7 +1715,7 @@ function renderStatus() {
   set('st-sr', SR ? 'available (untested on this phone)' : 'not in this browser', SR ? 'ok' : 'bad');
   set('st-tts', window.speechSynthesis ? 'available' : 'not in this browser', window.speechSynthesis ? 'ok' : 'bad');
   set('st-voices', String(voices.length));
-  const vv = VOICES.find(x => x.id === settings.voiceId);
+  const vv = VOICES.concat(keylessLangs.length ? keylessLangs : KLANG_FALLBACK).find(x => x.id === settings.voiceId);
   set('st-voice', (vv ? vv.name : 'phone') + (settings.serverVoice === false ? ' (phone voice)' : ' (server audio)'));
   set('st-tts-err', lastTtsError ? lastTtsError : 'ok', lastTtsError ? 'bad' : 'ok');
   const g = $('st-gain'); if (g) g.textContent = lastGain.toFixed(1) + 'x';
