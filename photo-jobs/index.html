@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>फोटो जॉब डायरी - शूट से एल्बम तक</title>
+<style>
+  :root{--ink:#1b1622;--muted:#6a6274;--line:#e2dde8;--bg:#f6f4f8;--ok:#166b4a;--warn:#9a5f0e;--bad:#a82b22;--acc:#5b3f8c}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"Noto Sans Devanagari","Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);padding-bottom:78px}
+  header{background:var(--ink);color:#fff;padding:14px 16px 12px;position:sticky;top:0;z-index:20}
+  header h1{margin:0;font-size:17px;font-weight:650}
+  header .sub{font-size:12.5px;color:#c3bccd;margin-top:2px}
+  nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);z-index:30}
+  nav button{flex:1;border:0;background:none;padding:9px 2px 10px;font:12px/1.2 inherit;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button b{font-size:16px;line-height:1}
+  nav button.on{color:var(--ink);font-weight:700}
+  main{padding:14px 12px 8px;max-width:640px;margin:0 auto}
+  .view{display:none}.view.on{display:block}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13.5px;margin:0 0 10px;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  input,select,textarea,button{font:inherit;color:inherit}
+  input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#fff}
+  .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+  .btn{display:block;width:100%;padding:13px 14px;border-radius:10px;border:0;background:var(--ink);color:#fff;font-weight:650;margin-top:14px}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600}
+  .btn.small{width:auto;padding:9px 12px;margin:0;font-size:14px}
+  .job{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;margin-bottom:10px}
+  .job .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .job .nm{font-weight:700;font-size:16px}
+  .job .meta{font-size:13px;color:var(--muted);margin-top:2px}
+  .tag{font-size:11.5px;padding:2px 7px;border-radius:20px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .tag.ok{color:var(--ok);border-color:#bfdccd;background:#f1f8f4}
+  .tag.warn{color:var(--warn);border-color:#e6d5b6;background:#fcf7ee}
+  .tag.bad{color:var(--bad);border-color:#e7c5c1;background:#fcf2f1}
+  .steps{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .step{border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 11px;font-size:13px}
+  .step.done{background:var(--acc);border-color:var(--acc);color:#fff}
+  .step.now{border-color:var(--acc);color:var(--acc);font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 5px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:700}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:18px 8px}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+  details.card summary{cursor:pointer;list-style:none;font-size:13.5px;font-weight:700;text-transform:uppercase;color:var(--muted)}
+  details.card summary::-webkit-details-marker{display:none}
+  details.card summary::before{content:"+ "}details.card[open] summary::before{content:"- "}
+  #printBox{display:none}
+  @media print{
+    body{background:#fff;padding:0;font-size:11pt}
+    header,nav,.noprint{display:none!important}
+    main{padding:0;max-width:none}
+    main .view{display:none!important}
+    #printBox{display:block!important}
+    .sheet{page-break-after:always;border:0;padding:0;margin:0 0 8mm}
+    .sheet:last-child{page-break-after:auto}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>फोटो जॉब डायरी</h1>
+  <div class="sub" id="hdrSub">शूट, सिलेक्शन, एडिटिंग, एल्बम - और किसका काम लेट है</div>
+</header>
+
+<main>
+  <!-- JOBS -->
+  <section class="view on" id="v-j">
+    <div id="jobList"></div>
+    <details class="card noprint" id="jBox">
+      <summary>नया काम जोड़ें</summary>
+      <div style="margin-top:6px">
+        <label for="f_client">ग्राहक का नाम</label><input id="f_client" placeholder="जैसे सोनम वर्मा">
+        <div class="row">
+          <div><label for="f_phone">फोन</label><input id="f_phone" inputmode="tel" placeholder="98261..."></div>
+          <div><label for="f_fn">कार्यक्रम</label>
+            <select id="f_fn"><option>शादी</option><option>रिसेप्शन</option><option>सगाई</option><option>बर्थडे</option><option>मुंडन</option><option>प्री-वेडिंग</option><option>अन्य</option></select>
+          </div>
+        </div>
+        <div class="row">
+          <div><label for="f_date">शूट की तारीख</label><input type="date" id="f_date"></div>
+          <div><label for="f_due">डिलीवरी का वादा</label><input type="date" id="f_due"></div>
+        </div>
+        <div class="row">
+          <div><label for="f_total">कुल रकम (₹)</label><input id="f_total" inputmode="numeric" placeholder="25000"></div>
+          <div><label for="f_adv">एडवांस (₹)</label><input id="f_adv" inputmode="numeric" placeholder="10000"></div>
+        </div>
+        <label for="f_album">एल्बम / पैकेज</label><input id="f_album" placeholder="1 एल्बम 30 पेज, पेन ड्राइव, 2 फोटो फ्रेम">
+        <button class="btn" id="btnAdd">काम सेव करें</button>
+        <button class="btn ghost" id="btnCancel" style="display:none">एडिट बंद करें</button>
+        <div class="hint">सब कुछ इसी फोन में। बैकअप लेट वाले पेज से।</div>
+      </div>
+    </details>
+  </section>
+
+  <!-- LATE -->
+  <section class="view" id="v-l">
+    <div class="card">
+      <h2>जिनका काम लेट है</h2>
+      <div class="hint" id="lateHint"></div>
+      <table id="lateTable"><thead><tr><th>ग्राहक</th><th>चरण</th><th class="num">दिन लेट</th><th class="num">बाकी ₹</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="card">
+      <h2>पैसा बाकी</h2>
+      <div class="hint" id="moneyHint"></div>
+      <table id="moneyTable"><thead><tr><th>ग्राहक</th><th>शूट</th><th class="num">कुल</th><th class="num">मिला</th><th class="num">बाकी</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <!-- MESSAGE + PRINT -->
+  <section class="view" id="v-m">
+    <div class="card noprint">
+      <h2>ग्राहक को मैसेज</h2>
+      <label for="studio">स्टूडियो का नाम</label>
+      <input id="studio" placeholder="जैसे श्री फोटो स्टूडियो, भिलाई">
+      <label for="msgJob">काम चुनें</label>
+      <select id="msgJob"></select>
+      <div id="msgBox" style="margin-top:12px;background:#f7f4fb;border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre-wrap;font-size:14.5px"></div>
+      <button class="btn ghost" id="btnCopy" style="margin-top:10px">मैसेज कॉपी करें</button>
+      <div class="hint">WhatsApp पर पेस्ट करके भेजें।</div>
+    </div>
+    <div class="card noprint">
+      <h2>जॉब शीट</h2>
+      <button class="btn" id="btnPrint">सभी जॉब शीट प्रिंट करें</button>
+      <button class="btn ghost" id="btnExport">बैकअप फाइल सेव करें</button>
+      <label for="importFile" style="margin-top:12px">बैकअप से वापस लाएँ</label>
+      <input type="file" id="importFile" accept="application/json">
+    </div>
+  </section>
+</main>
+<div id="printBox" class="printonly"></div>
+
+<nav>
+  <button data-view="j" class="on"><b>&#9776;</b>काम</button>
+  <button data-view="l"><b>!</b>लेट</button>
+  <button data-view="m"><b>&#9993;</b>मैसेज</button>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+  var KEY="photojob_v1";
+  var STAGES=["शूट हुआ","सिलेक्शन","एडिटिंग","एल्बम प्रेस","डिलीवर"];
+  var db={jobs:[]};
+  var editingId=null;
+  function load(){try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);if(p&&p.jobs)db=p;}}catch(e){}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){alert("सेव नहीं हुआ: स्टोरेज भरी है।");}}
+  function uid(){return "j"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
+  function today(){return new Date().toISOString().slice(0,10);}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+  function daysBetween(a,b){return Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/86400000);}
+  function lateDays(j){ if(!j.due) return 0; if(j.stage>=4) return 0; var d=daysBetween(j.due,today()); return d>0?d:0; }
+  function balance(j){ return Math.max(0, Number(j.total||0)-Number(j.adv||0)); }
+
+  function renderJobs(){
+    var box=document.getElementById("jobList");
+    if(!db.jobs.length){ box.innerHTML='<div class="empty">कोई काम नहीं जुड़ा।</div>'; }
+    else box.innerHTML=db.jobs.map(function(j){
+      var ld=lateDays(j);
+      var tag = j.stage>=4 ? '<span class="tag ok">डिलीवर</span>' : (ld>0 ? '<span class="tag bad">'+ld+' दिन लेट</span>' : '<span class="tag warn">चल रहा</span>');
+      var steps=STAGES.map(function(s,i){
+        var cls = i<j.stage ? "step done" : (i===j.stage ? "step now" : "step");
+        return '<button class="'+cls+'" data-stage="'+j.id+'" data-i="'+i+'">'+s+'</button>';
+      }).join("");
+      return '<div class="job"><div class="top"><div><div class="nm">'+esc(j.client)+'</div>'
+        +'<div class="meta">'+esc(j.fn||"")+' · शूट '+esc(j.date||"?")+' · '+esc(j.phone||"")+'</div></div>'+tag+'</div>'
+        +'<div class="meta" style="margin-top:6px">'+esc(j.album||"")+'</div>'
+        +'<div class="meta" style="margin-top:4px">कुल ₹'+Number(j.total||0)+' · मिला ₹'+Number(j.adv||0)+' · <b>बाकी ₹'+balance(j)+'</b>'+(j.due?' · वादा '+esc(j.due):"")+'</div>'
+        +'<div class="steps">'+steps+'</div>'
+        +'<div class="steps"><button class="step" data-edit="'+j.id+'">एडिट</button><button class="step" data-del="'+j.id+'">हटाएँ</button></div>'
+        +'</div>';
+    }).join("");
+    var sel=document.getElementById("msgJob");
+    sel.innerHTML=db.jobs.map(function(j){return '<option value="'+j.id+'">'+esc(j.client)+' · '+esc(j.fn||"")+'</option>';}).join("");
+  }
+
+  function renderLate(){
+    var late=db.jobs.filter(function(j){return lateDays(j)>0;}).sort(function(a,b){return lateDays(b)-lateDays(a);});
+    document.getElementById("lateHint").textContent = late.length? late.length+" काम वादे से आगे निकल गए हैं।" : "कोई काम लेट नहीं है।";
+    document.querySelector("#lateTable tbody").innerHTML = late.length? late.map(function(j){
+      return '<tr><td>'+esc(j.client)+'<div class="hint">'+esc(j.fn||"")+'</div></td><td>'+esc(STAGES[Math.min(j.stage,4)])+'</td>'
+        +'<td class="num" style="color:#a82b22;font-weight:700">'+lateDays(j)+'</td><td class="num">'+balance(j)+'</td></tr>';
+    }).join("") : '<tr><td colspan="4" class="empty">कोई नहीं।</td></tr>';
+
+    var withBal=db.jobs.filter(function(j){return balance(j)>0;}).sort(function(a,b){return balance(b)-balance(a);});
+    var tot=withBal.reduce(function(s,j){return s+balance(j);},0);
+    document.getElementById("moneyHint").textContent = withBal.length? withBal.length+" ग्राहकों से ₹"+tot+" बाकी है।" : "कोई पैसा बाकी नहीं।";
+    document.querySelector("#moneyTable tbody").innerHTML = withBal.length? withBal.map(function(j){
+      return '<tr><td>'+esc(j.client)+'</td><td>'+esc(j.date||"")+'</td><td class="num">'+Number(j.total||0)+'</td>'
+        +'<td class="num">'+Number(j.adv||0)+'</td><td class="num"><b>'+balance(j)+'</b></td></tr>';
+    }).join("") : '<tr><td colspan="5" class="empty">कोई नहीं।</td></tr>';
+  }
+
+  function msgFor(j){
+    if(!j) return "";
+    var lines=[];
+    lines.push("नमस्ते "+j.client+" जी,");
+    lines.push("");
+    if(j.stage>=4){
+      lines.push("आपका "+(j.fn||"")+" का काम तैयार है।"+(j.album? " "+j.album+" — सब तैयार।":""));
+      lines.push("डिलीवरी के लिए बता दीजिए कब आना है।");
+    } else {
+      lines.push("आपके "+(j.fn||"")+" के काम का अपडेट: अभी "+STAGES[Math.min(j.stage,4)]+" चल रहा है।");
+      if(j.due) lines.push("डिलीवरी की तारीख "+(j.due)+" रखी है।");
+      lines.push("अगला चरण पूरा होते ही फोटो भेज दूँगा।");
+    }
+    if(balance(j)>0){ lines.push(""); lines.push("बाकी रकम ₹"+balance(j)+" है, डिलीवरी के समय दे दीजिए।"); }
+    lines.push(""); lines.push("- "+(db.studio||"स्टूडियो"));
+    return lines.join("\n");
+  }
+
+  function renderMsg(){
+    var id=document.getElementById("msgJob").value;
+    var j=db.jobs.filter(function(x){return x.id===id;})[0];
+    document.getElementById("msgBox").textContent = j? msgFor(j) : "पहले कोई काम जोड़ें।";
+  }
+
+  function renderPrint(){
+    var box=document.getElementById("printBox");
+    box.innerHTML=db.jobs.map(function(j){
+      return '<div class="sheet"><h2>'+esc(j.client)+' — '+(j.fn||"")+'</h2>'
+        +'<table><tbody>'
+        +'<tr><th>फोन</th><td>'+esc(j.phone||"")+'</td><th>शूट</th><td>'+esc(j.date||"")+'</td></tr>'
+        +'<tr><th>पैकेज</th><td colspan="3">'+esc(j.album||"")+'</td></tr>'
+        +'<tr><th>कुल</th><td>₹'+Number(j.total||0)+'</td><th>मिला</th><td>₹'+Number(j.adv||0)+'</td></tr>'
+        +'<tr><th>बाकी</th><td>₹'+balance(j)+'</td><th>डिलीवरी वादा</th><td>'+esc(j.due||"")+'</td></tr>'
+        +'<tr><th>अभी चरण</th><td colspan="3">'+esc(STAGES[Math.min(j.stage,4)])+'</td></tr>'
+        +'</tbody></table>'
+        +'<div style="margin-top:6mm;font-size:9.5pt;color:#444">ग्राहक का हस्ताक्षर: ____________________ &nbsp; तारीख: __________</div>'
+        +'</div>';
+    }).join("");
+  }
+
+  function renderAll(){renderJobs();renderLate();renderMsg();renderPrint();}
+
+  document.querySelectorAll("nav button").forEach(function(b){
+    b.addEventListener("click",function(){
+      document.querySelectorAll("nav button").forEach(function(x){x.classList.toggle("on",x===b);});
+      document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("on",v.id==="v-"+b.getAttribute("data-view"));});
+      window.scrollTo(0,0);setTimeout(function(){window.scrollTo(0,0);},50);
+    });
+  });
+
+  document.getElementById("btnAdd").addEventListener("click",function(){
+    var client=document.getElementById("f_client").value.trim();
+    if(!client){alert("ग्राहक का नाम लिखें।");return;}
+    var data={client:client,phone:document.getElementById("f_phone").value.trim(),fn:document.getElementById("f_fn").value,
+      date:document.getElementById("f_date").value,due:document.getElementById("f_due").value,
+      total:document.getElementById("f_total").value||"0",adv:document.getElementById("f_adv").value||"0",
+      album:document.getElementById("f_album").value.trim()};
+    if(editingId){
+      var j=db.jobs.filter(function(x){return x.id===editingId;})[0];
+      if(j){Object.keys(data).forEach(function(k){j[k]=data[k];});}
+      editingId=null;document.getElementById("btnAdd").textContent="काम सेव करें";
+      document.getElementById("btnCancel").style.display="none";document.getElementById("jBox").open=false;
+    } else { data.id=uid(); data.stage=0; db.jobs.push(data); }
+    save();renderAll();
+    ["f_client","f_phone","f_date","f_due","f_total","f_adv","f_album"].forEach(function(id){document.getElementById(id).value="";});
+    document.getElementById("f_client").focus();
+  });
+  document.getElementById("btnCancel").addEventListener("click",function(){
+    editingId=null;document.getElementById("btnAdd").textContent="काम सेव करें";this.style.display="none";
+    document.getElementById("jBox").open=false;
+    ["f_client","f_phone","f_date","f_due","f_total","f_adv","f_album"].forEach(function(id){document.getElementById(id).value="";});
+  });
+
+  document.getElementById("jobList").addEventListener("click",function(e){
+    var sb=e.target.closest("button[data-stage]");
+    if(sb){
+      var j=db.jobs.filter(function(x){return x.id===sb.getAttribute("data-stage");})[0];
+      if(j){ j.stage=Number(sb.getAttribute("data-i")); save(); renderAll(); }
+      return;
+    }
+    var eb=e.target.closest("button[data-edit]");
+    if(eb){
+      var j2=db.jobs.filter(function(x){return x.id===eb.getAttribute("data-edit");})[0];
+      if(j2){
+        editingId=j2.id;
+        document.getElementById("f_client").value=j2.client||"";
+        document.getElementById("f_phone").value=j2.phone||"";
+        document.getElementById("f_fn").value=j2.fn||"शादी";
+        document.getElementById("f_date").value=j2.date||"";
+        document.getElementById("f_due").value=j2.due||"";
+        document.getElementById("f_total").value=j2.total||"";
+        document.getElementById("f_adv").value=j2.adv||"";
+        document.getElementById("f_album").value=j2.album||"";
+        document.getElementById("jBox").open=true;
+        document.getElementById("btnAdd").textContent="बदलाव सेव करें";
+        document.getElementById("btnCancel").style.display="block";
+      }
+      return;
+    }
+    var db2=e.target.closest("button[data-del]");
+    if(db2){
+      var id=db2.getAttribute("data-del");
+      if(!confirm("यह काम हटाएँ?"))return;
+      db.jobs=db.jobs.filter(function(x){return x.id!==id;});
+      save();renderAll();
+    }
+  });
+
+  document.getElementById("msgJob").addEventListener("change",renderMsg);
+  document.getElementById("studio").addEventListener("input",function(){
+    db.studio=this.value.trim(); save(); renderMsg();
+  });
+  document.getElementById("btnCopy").addEventListener("click",function(){
+    var t=document.getElementById("msgBox").textContent;
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){alert("कॉपी हो गया।");},function(){alert("कॉपी नहीं हुआ, हाथ से सेलेक्ट करें।");}); }
+    else { alert("हाथ से सेलेक्ट करके कॉपी करें।"); }
+  });
+  document.getElementById("btnPrint").addEventListener("click",function(){ renderPrint(); window.print(); });
+  document.getElementById("btnExport").addEventListener("click",function(){
+    var blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+    a.download="photo-jobs-backup-"+today()+".json";document.body.appendChild(a);a.click();a.remove();
+  });
+  document.getElementById("importFile").addEventListener("change",function(e){
+    var f=e.target.files[0];if(!f)return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{var p=JSON.parse(r.result);if(!p||!p.jobs)throw new Error("bad");
+        if(!confirm("मौजूदा काम इस बैकअप से बदल दें?"))return;
+        db=p;save();renderAll();alert("बैकअप आ गया: "+db.jobs.length+" काम।");
+      }catch(err){alert("यह फाइल बैकअप की नहीं लगती।");}
+    };
+    r.readAsText(f);
+  });
+
+  load();
+  document.getElementById("studio").value=db.studio||"";
+  document.getElementById("f_date").value=today();
+  renderAll();
+})();
+</script>
+</body>
+</html>
