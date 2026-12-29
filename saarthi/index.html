@@ -777,7 +777,10 @@ function toolImage(){
     const box=$('#iOut');
     box.innerHTML='<div class="card"><div class="note">Generating image…</div><img class="genimg" id="gi" src="'+url+'" alt=""></div>';
     const img=$('#gi');
-    img.onload=()=>{b.disabled=false;b.textContent='Generate image'};
+    img.onload=()=>{b.disabled=false;b.textContent='Generate image';
+      if(img.naturalWidth<700||img.naturalHeight<900){lastImg=Date.now();
+        box.innerHTML='<div class="card note" style="color:var(--danger)">The free model is at its limit: one picture every 45 seconds. Wait a moment, then press again.</div>';return}
+      const n=box.querySelector('.note');if(n)n.remove();};
     img.onerror=()=>{b.disabled=false;b.textContent='Generate image';lastImg=Date.now();
       box.innerHTML='<div class="card note" style="color:var(--danger)">The free model refused. It allows one picture every 45 seconds. Wait a moment, then press again.</div>'};
     setTimeout(()=>{b.disabled=false;b.textContent='Generate image'},30000);
