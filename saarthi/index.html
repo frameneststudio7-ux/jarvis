@@ -1108,7 +1108,7 @@ const CAT=[
   ['Data','Dropbox','https://api.dropboxapi.com/2/users/get_current_account','token',''],
   ['Data','OneDrive','https://graph.microsoft.com/v1.0/me','oauth','Needs a Microsoft app registration.'],
   ['Data','Box','https://api.box.com/2.0/users/me','token',''],
-  ['Data','Google BigQuery','https://bigquery.googleapis.com/bigquery/v2/projects','oauth','Needs a Google OAuth app and Google review.'],
+  ['Google','Google BigQuery','https://bigquery.googleapis.com/bigquery/v2/projects','oauth','Needs a Google OAuth app and Google review.'],
   ['Money','Stripe','https://api.stripe.com/v1/balance','token',''],
   ['Money','Razorpay','https://api.razorpay.com/v1/payments','token',''],
   ['Money','Shopify','https://your-store.myshopify.com/admin/api/2024-10/shop.json','token',''],
@@ -1187,7 +1187,7 @@ function toolConnectors(){
       const head=document.querySelector('#catList [data-g="'+card.dataset.gcard+'"]');
       if(head)head.classList.toggle('hide',!any);
       const gnote=document.querySelector('#catList [data-gnote="'+card.dataset.gcard+'"]');
-      if(gnote)gnote.classList.toggle('hide',!any);
+      if(gnote)gnote.classList.toggle('hide',!any||!!v);
     });
   }
   let items=[];
