@@ -70,6 +70,9 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
 .bubble hr{border:0;border-top:1px solid var(--line);margin:13px 0}
 .bubble .gap{height:5px}
 .bubble pre{margin:8px 0}
+.bubble table.tbl{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+.bubble table.tbl th,.bubble table.tbl td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.bubble table.tbl th{background:var(--surface2);font-weight:600}
 .gl{width:30px;height:30px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;color:var(--ink);flex:none}
 .cbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:550}
 .cbtn:active{background:var(--surface2)}
@@ -414,6 +417,18 @@ function md(s){
     const line=lines[i].replace(/\s+$/,'');
     if(!line.trim()){close();out+='<div class="gap"></div>';continue}
     if(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)){close();out+='<hr>';continue}
+    if(/^\s*\|/.test(line)){
+      const rows=[];let j=i;
+      while(j<lines.length&&/^\s*\|/.test(lines[j])){rows.push(lines[j]);j++}
+      const cells=r=>r.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());
+      const isSep=r=>cells(r).every(c=>/^:?-{2,}:?$/.test(c));
+      if(rows.length>=2&&isSep(rows[1])){
+        const head=cells(rows[0]),body=rows.slice(2).filter(r=>!isSep(r)).map(cells);
+        out+='<table class="tbl"><thead><tr>'+head.map(c=>'<th>'+inline(c)+'</th>').join('')+'</tr></thead><tbody>'+
+          body.map(r=>'<tr>'+r.map(c=>'<td>'+inline(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+        i=j-1;continue;
+      }
+    }
     let m=line.match(/^\s*#{1,6}\s+(.*)$/);
     if(m){close();out+='<div class="h"><b>'+inline(m[1])+'</b></div>';continue}
     m=line.match(/^\s*(?:[-*\u2022])\s+(.*)$/);
