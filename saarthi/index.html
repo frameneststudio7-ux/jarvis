@@ -822,8 +822,7 @@ const EVERYDAY=[
   ['weather','Weather','City name','e.g. Bhopal'],
   ['wiki','Wikipedia','Topic','e.g. Gaganyaan'],
   ['define','Dictionary','Word','e.g. serendipity'],
-  ['fx','Currency','Base, then targets','e.g. INR USD EUR'],
-  ['translate','Translate','Line to translate','e.g. Good morning']
+  ['fx','Currency','Base, then targets','e.g. INR USD EUR']
 ];
 function toolEveryday(mode){
   mode=mode||'weather';
@@ -835,7 +834,7 @@ function toolEveryday(mode){
     '<div class="field" id="uToWrap" style="display:none"><label>Into</label><select id="uTo">'+
       '<option value="hi">Hindi</option><option value="en">English</option><option value="bn">Bengali</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="mr">Marathi</option><option value="gu">Gujarati</option><option value="pa">Punjabi</option><option value="es">Spanish</option><option value="fr">French</option><option value="ar">Arabic</option></select></div>'+
     '<button class="btn primary" id="uGo">Go</button>'+
-    '<p class="note" style="margin:10px 0 0">These come from free public services that need no key: open-meteo, Wikipedia, dictionaryapi.dev, open.er-api and MyMemory.</p></div>'+
+    '<p class="note" style="margin:10px 0 0">These come from free public services that need no key: open-meteo, Wikipedia, dictionaryapi.dev and open.er-api.</p></div>'+
     '<div id="uOut" style="margin-top:12px"></div>');
   const sync=()=>{const k=$('#uKind').value;const e=EVERYDAY.find(x=>x[0]===k);$('#uLab').textContent=e[2];$('#uQ').placeholder=e[3];$('#uToWrap').style.display=(k==='translate')?'':'none'};
   $('#uKind').onchange=sync;sync();
@@ -1248,7 +1247,7 @@ const TOOLS=[
   ['search','Wikipedia','A short summary of any topic, with the page','On','ok','wiki'],
   ['chip','Dictionary','Meaning and an example for a word','On','ok','define'],
   ['chip','Currency','Live exchange rates between currencies','On','ok','fx'],
-  ['globe','Translate','Turns a line into Hindi or another language','On','ok','translate'],
+  ['globe','Translate','Not ready: the free translation services refuse this server','Not ready','off'],
   ['mail','Email','Reads your inbox, sends only after you approve','Owner only','off']
 ];
 const MODELS=[
