@@ -60,6 +60,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
 .crow .g{flex:1;min-width:0}
 .crow .g b{display:block;font-weight:550;font-size:14.5px}
 .crow .g span{display:block;color:var(--muted);font-size:12.6px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gl{width:30px;height:30px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;color:var(--ink);flex:none}
 .cbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:550}
 .cbtn:active{background:var(--surface2)}
 .cbtn.warn{color:var(--muted);border-style:dashed}
@@ -933,12 +934,43 @@ $('#ta').addEventListener('input',refreshSend);
 refreshSend();
 
 /* connectors */
-function connCard(it){
-  const host=(it.url||'').replace(/^https?:\/\//,'').split('/')[0];
-  return '<div class="crow"><div class="g"><b>'+esc(it.name)+'</b><span>'+esc(host)+(it.hasKey?' · key saved':'')+'</span></div>'+
-    '<button class="cbtn" data-test="'+esc(it.id)+'">Test</button>'+
-    '<button class="cbtn warn" data-del="'+esc(it.id)+'">Remove</button></div>';
+const G={
+  chat:'<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H10l-4 3.5V16H6.5A2.5 2.5 0 0 1 4 13.5z"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  speak:'<path d="M4 10v4h3l4 3.5v-11L7 10z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  cam:'<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h1.7l1.2-2h6.2l1.2 2h1.7A1.5 1.5 0 0 1 20 8.5v8A1.5 1.5 0 0 1 18.5 18h-13A1.5 1.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.2"/>',
+  globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.4 3.8 5.3 3.8 8.5S14.5 18.6 12 20.5c-2.5-1.9-3.8-5.3-3.8-8.5S9.5 5.9 12 3.5z"/>',
+  research:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
+  image:'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4.5 17l5-5 4 4 3-2.5 3 3.5"/>',
+  film:'<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M9 5.5v13M15 5.5v13M3.5 12h17"/>',
+  browser:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17M7 6.7h.01M10 6.7h.01"/>',
+  memory:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M12 14v6M9 20h6"/>',
+  mail:'<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4.5 7.5l7.5 5.5 7.5-5.5"/>',
+  plug:'<path d="M9 7V4M15 7V4M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v4"/>',
+  chip:'<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M7.5 3.5v3M16.5 3.5v3M7.5 17.5v3M16.5 17.5v3"/>'
+};
+function gl(n){return '<span class="gl"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+G[n]+'</svg></span>'}
+function trow(icon,name,desc,state,cls){
+  return '<div class="crow">'+gl(icon)+'<div class="g"><b>'+name+'</b><span>'+desc+'</span></div><span class="pill '+(cls||'ok')+'">'+state+'</span></div>';
 }
+const TOOLS=[
+  ['chat','Chat','Ask anything, get an answer in the chat','On'],
+  ['mic','Voice in','Speak instead of typing','On'],
+  ['speak','Voice out','Hear replies read aloud','On'],
+  ['cam','Photos and vision','Send a photo and ask what is in it, or read its text','On'],
+  ['globe','Web search','Answers from the web, with sources','On'],
+  ['research','Research','Searches and reads pages, then writes the result','On'],
+  ['image','Picture cards','Turns text into a shareable image','On'],
+  ['film','Video cards','Joins picture cards into a short video','On'],
+  ['browser','Browse','Opens a page you give it and reads it','On'],
+  ['memory','Memory','Remembers facts you ask it to keep','On'],
+  ['mail','Email','Reads your inbox, sends only after you approve','Owner only','off']
+];
+const MODELS=[
+  ['chip','GPT-OSS 120B','Answers text messages','Default'],
+  ['chip','GPT-OSS 20B','Takes over when the big model is busy','Fallback'],
+  ['chip','Qwen 3.8 27B','Reads photos and answers about them','Photos']
+];
 const CONN_NA=[
   ['Google Calendar','Connecting a calendar needs a Google developer app and Google\'s review. Not available in this build.'],
   ['Google Drive','Saving files to Drive needs the same Google review. Not available in this build.'],
@@ -946,13 +978,22 @@ const CONN_NA=[
   ['Notion','Add it with Add custom connector, using your Notion integration token as the key.'],
   ['Instagram / YouTube','Reading posts or stats needs a Meta or Google app review. Not available in this build.']
 ];
+function connCard(it){
+  const host=(it.url||'').replace(/^https?:\/\//,'').split('/')[0];
+  return '<div class="crow">'+gl('plug')+'<div class="g"><b>'+esc(it.name)+'</b><span>'+esc(host)+(it.hasKey?' - key saved':'')+'</span></div>'+
+    '<button class="cbtn" data-test="'+esc(it.id)+'">Test</button>'+
+    '<button class="cbtn warn" data-del="'+esc(it.id)+'">Remove</button></div>';
+}
 function toolConnectors(){
   const u=ME.user||{}, owner=!!u.owner;
   openPage('Connectors',
     '<div class="h3" style="margin-top:0">Connected</div><div class="card">'+
-      '<div class="crow"><div class="g"><b>Google account</b><span>'+esc(u.email||'signed in')+'</span></div><span class="pill ok">Connected</span></div>'+
-      (owner?'<div class="crow"><div class="g"><b>Gmail</b><span>Read your inbox, send after you approve</span></div><span class="pill ok">Connected</span></div>':'')+
+      '<div class="crow">'+gl('mail')+'<div class="g"><b>Google account</b><span>'+esc(u.email||'signed in')+'</span></div><span class="pill ok">Connected</span></div>'+
+      (owner?trow('mail','Gmail','Reads your inbox, sends only after you approve','Connected'):'')+
     '</div>'+
+    '<div class="h3">Tools in this app</div><div class="card">'+TOOLS.map(t=>trow(t[0],t[1],t[2],t[3],t[4])).join('')+'</div>'+
+    '<div class="h3">Models</div><div class="card">'+MODELS.map(m=>trow(m[0],m[1],m[2],m[3])).join('')+'</div>'+
+    '<p class="note" style="margin:-4px 2px 0">Also on the free key but not wired in yet: Whisper (speech to text), Orpheus (voice), Allam (Arabic).</p>'+
     '<div class="h3">Your connectors</div><div class="card" id="myConn"><div class="note">Loading...</div></div>'+
     '<div class="h3">Add custom connector</div><div class="card">'+
       '<div class="field"><label>Name</label><input id="cnName" placeholder="For example: My Notion, Weather API" maxlength="40"></div>'+
