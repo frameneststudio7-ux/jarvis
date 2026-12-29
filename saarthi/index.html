@@ -24,6 +24,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 input,textarea,select{font:inherit;color:inherit}
 a{color:var(--accent);text-decoration:none}
 .hide{display:none!important}
+.gone{display:none!important}
 svg{display:block}
 
 /* frame */
@@ -1141,15 +1142,22 @@ function toolConnectors(){
     '<p class="note" style="margin:-4px 2px 0">Also on the free key but not wired in yet: Whisper (speech to text), Orpheus (voice), Allam (Arabic).</p>'+
     '<div class="h3">Add a service</div>'+
     '<div class="card" style="padding:10px 12px"><div class="searchbox">'+gl('search')+'<input id="catQ" placeholder="Search services" autocomplete="off"></div></div>'+
-    '<div id="catList">'+groups.map(g=>'<div class="h3" data-g="'+esc(g)+'">'+esc(g)+'</div><div class="card" data-gcard="'+esc(g)+'">'+
-      CAT.filter(c=>c[0]===g).map((c,i)=>{
-        const idx=CAT.indexOf(c);
-        const mode=c[3];
-        return '<div class="crow" data-name="'+esc(c[1].toLowerCase())+'" data-i="'+idx+'">'+gl('plug')+
-          '<div class="g"><b>'+esc(c[1])+'</b><span>'+(mode==='oauth'?esc(c[4]):(mode==='none'?'No key needed':esc(c[2].replace(/^https?:\/\//,'').split('/')[0])))+'</span></div>'+
-          (mode==='oauth'?'<span class="pill off">Needs OAuth app</span>':'<button class="cbtn cbtnk" style="width:auto;height:auto;border-radius:9px;padding:7px 12px;font-size:12.5px;font-weight:550;flex:none;white-space:nowrap;display:inline-block" data-conn="'+idx+'">Connect</button>')+
-        '</div>';
-      }).join('')+'</div>').join('')+'</div>'+
+    '<div id="catList">'+groups.map(g=>{
+      const rows=CAT.filter(c=>c[0]===g);
+      const notes=[...new Set(rows.filter(c=>c[3]==='oauth').map(c=>c[4]))];
+      return '<div class="h3" data-g="'+esc(g)+'">'+esc(g)+'</div>'+
+        (notes.length?'<p class="note" data-gnote="'+esc(g)+'" style="margin:0 2px 8px">'+esc(notes.join(' '))+'</p>':'')+
+        '<div class="card" data-gcard="'+esc(g)+'">'+
+        rows.map(c=>{
+          const idx=CAT.indexOf(c);
+          const mode=c[3];
+          const ep=c[2].replace(/^https?:\/\//,'');
+          return '<div class="crow" data-name="'+esc(c[1].toLowerCase())+'" data-i="'+idx+'">'+gl('plug')+
+            '<div class="g"><b>'+esc(c[1])+'</b><span>'+esc(mode==='none'?'No key needed':ep)+'</span></div>'+
+            (mode==='oauth'?'<span class="pill off">OAuth</span>':'<button class="cbtn cbtnk" style="width:auto;height:auto;border-radius:9px;padding:7px 12px;font-size:12.5px;font-weight:550;flex:none;white-space:nowrap;display:inline-block" data-conn="'+idx+'">Connect</button>')+
+          '</div>';
+        }).join('')+'</div>';
+    }).join('')+'</div>'+
     '<div class="h3">Add custom connector</div><div class="card">'+
       '<div class="field"><label>Name</label><input id="cnName" placeholder="For example: My Notion, Weather API" maxlength="40"></div>'+
       '<div class="field"><label>Address</label><input id="cnUrl" inputmode="url" placeholder="https://"></div>'+
@@ -1166,6 +1174,22 @@ function toolConnectors(){
       '<button class="btn primary" id="mSend" style="margin-top:10px">Send now</button></div></div>'+
     '<p class="note" style="margin-top:12px">Nothing here connects on its own, and Saarthi never sends anything without your press.</p>');
 
+  function filterCat(){
+    const box=$('#catQ'); if(!box||!$('#catList'))return;
+    const v=(box.value||'').trim().toLowerCase();
+    $('#catList [data-name]').forEach(row=>{
+      const hit=!v||row.dataset.name.indexOf(v)>=0;
+      row.classList.toggle('hide',!hit||row.classList.contains('gone'));
+    });
+    $('#catList [data-gcard]').forEach(card=>{
+      const any=[...card.querySelectorAll('[data-name]')].some(r=>!r.classList.contains('hide'));
+      card.classList.toggle('hide',!any);
+      const head=document.querySelector('#catList [data-g="'+card.dataset.gcard+'"]');
+      if(head)head.classList.toggle('hide',!any);
+      const gnote=document.querySelector('#catList [data-gnote="'+card.dataset.gcard+'"]');
+      if(gnote)gnote.classList.toggle('hide',!any);
+    });
+  }
   let items=[];
   const paint=list=>{
     items=list||[];
@@ -1176,7 +1200,14 @@ function toolConnectors(){
     if(!items.length)rows.push('<div class="note" style="padding:8px 0">No services yet. Pick one from the list below.</div>');
     items.forEach(it=>rows.push(connCard(it)));
     box.innerHTML=rows.join('');
-    $$('#myConn [data-test]').forEach(b=>b.onclick=async()=>{
+    const taken=items.map(it=>String(it.name||'').toLowerCase()).filter(Boolean);
+    if(owner)taken.push('gmail');
+    $('#catList [data-name]').forEach(row=>{
+      const nm=row.dataset.name;
+      row.classList.toggle('gone',taken.some(t=>nm===t||nm.indexOf(t)===0));
+    });
+    filterCat();
+    $('#myConn [data-test]').forEach(b=>b.onclick=async()=>{
       b.disabled=true;b.textContent='Testing...';
       const r=await api('conn',{op:'test',id:b.dataset.test},{timeout:45000});
       b.disabled=false;b.textContent='Test';
@@ -1192,19 +1223,7 @@ function toolConnectors(){
 
   /* search */
   const q=$('#catQ');
-  q.oninput=()=>{
-    const v=q.value.trim().toLowerCase();
-    $$('#catList [data-name]').forEach(row=>{
-      const hit=!v||row.dataset.name.indexOf(v)>=0;
-      row.classList.toggle('hide',!hit);
-    });
-    $$('#catList [data-gcard]').forEach(card=>{
-      const any=[...card.querySelectorAll('[data-name]')].some(r=>!r.classList.contains('hide'));
-      card.classList.toggle('hide',!any);
-      const head=document.querySelector('#catList [data-g="'+card.dataset.gcard+'"]');
-      if(head)head.classList.toggle('hide',!any);
-    });
-  };
+  q.oninput=filterCat;
 
   /* connect flow: only a token is asked */
   const askToken=(idx)=>{
