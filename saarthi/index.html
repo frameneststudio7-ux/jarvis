@@ -499,6 +499,7 @@ function composeText(text){
   if(!ATT.length)return text;
   let extra='';
   ATT.forEach(f=>{
+    if(f.data)return;
     if(f.text)extra+='\n\n--- File: '+f.name+' ---\n'+f.text;
     else extra+='\n\n[Attached: '+f.name+']';
   });
@@ -528,15 +529,19 @@ function typingRow(){
   $('#thread').appendChild(row);$('#main').scrollTop=$('#main').scrollHeight;return row;
 }
 async function send(text){
-  text=(text||'').trim();if(!text||busy)return;
+  text=(text||'').trim();if(busy)return;
+  const img=ATT.find(a=>a.data&&/^image\//.test(a.type||''));
+  if(!text&&!img)return;
+  const shown=text||'What is in this photo?';
   busy=true;$('#btnSend').disabled=true;
   $('#empty').classList.add('hide');$('#thread').classList.remove('hide');
-  paintMsg('me',text);saveMsg('me',text);
-  if(!$('#topTitle').textContent||$('#topTitle').textContent==='Saarthi')$('#topTitle').textContent=text.slice(0,30);
+  paintMsg('me',shown);saveMsg('me',shown);
+  if(img&&img.preview){const last=$('#thread').lastElementChild;if(last){const im=document.createElement('img');im.src=img.preview;im.style.cssText='max-width:210px;border-radius:12px;margin-top:6px;display:block;margin-left:auto';last.appendChild(im)}}
+  if(!$('#topTitle').textContent||$('#topTitle').textContent==='Saarthi')$('#topTitle').textContent=shown.slice(0,30);
   setHeader(true);
   const t=typingRow();
   const payload=composeText(text);
-  const r=WEBSEARCH?await api('research',{text:payload},{timeout:90000}):await api('chat',{text:payload});
+  const r=WEBSEARCH&&!img?await api('research',{text:payload},{timeout:90000}):await api('chat',{text:payload,image:img?img.data:''},{timeout:90000});
   ATT=[];paintAttach();
   t.remove();busy=false;$('#btnSend').disabled=false;refreshSend();
   if(!r.ok){
@@ -847,9 +852,20 @@ function addFiles(list){
       const r=new FileReader();
       r.onload=()=>{ATT.push({name:f.name,type:f.type,text:String(r.result||'').slice(0,12000)});paintAttach()};
       r.readAsText(f);
+    }else if(/^image\//.test(f.type||'')){
+      const item={name:f.name,type:f.type,text:'',data:'',preview:''};
+      ATT.push(item);paintAttach();
+      const rd=new FileReader();
+      rd.onload=()=>{const im=new Image();im.onload=()=>{
+        const max=1100;let w=im.width,h=im.height;
+        if(Math.max(w,h)>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
+        const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+        cv.getContext('2d').drawImage(im,0,0,w,h);
+        item.data=cv.toDataURL('image/jpeg',0.82);item.preview=item.data;paintAttach();
+      };im.src=String(rd.result||'')};
+      rd.readAsDataURL(f);
     }else{
       ATT.push({name:f.name,type:f.type,text:''});paintAttach();
-      if(/^image\//.test(f.type||''))toast('Photo attached. Saarthi cannot read images yet.');
     }
   });
 }
