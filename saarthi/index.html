@@ -668,8 +668,13 @@ async function send(text){
     if(r&&r.ok&&r.b64){
       const who=/cloudflare/i.test(r.provider||'')?'Cloudflare':(/pollinations/i.test(r.provider||'')?'Pollinations':'the free model');
       paintMsg('ai','Picture from '+who+'.');
-      const last=$('#thread').lastElementChild;
-      if(last){const im=document.createElement('img');im.src='data:'+(r.mime||'image/jpeg')+';base64,'+r.b64;im.style.cssText='max-width:230px;border-radius:12px;margin-top:8px;display:block';last.appendChild(im)}
+      const irow=document.createElement('div');irow.className='row ai';
+      const ib=document.createElement('div');ib.className='bubble';ib.style.padding='5px';
+      const im=document.createElement('img');
+      im.src='data:'+(r.mime||'image/jpeg')+';base64,'+r.b64;
+      im.style.cssText='display:block;max-width:230px;border-radius:10px';
+      ib.appendChild(im);irow.appendChild(ib);$('#thread').appendChild(irow);
+      $('#main').scrollTop=$('#main').scrollHeight;
       saveMsg('ai','Picture from '+who+'.');
     }else{
       const msg=(r&&r.error&&r.error!=='no_key')?r.error:'The image model is busy. Try again in a minute.';
