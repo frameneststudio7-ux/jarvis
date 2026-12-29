@@ -253,8 +253,10 @@ h3.sec{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:#7C86A
         <div class="card">
           <div class="field"><label>Kya dhoondhna hai?</label><textarea id="rq" rows="3" placeholder="e.g. Best free video editing tools for Android in 2027"></textarea></div>
           <button class="btn primary" id="rGo">Search with sources</button>
-          <div class="note">Har jawab ke saath links aayenge.</div>
+          <button class="btn ghost" id="bGo" style="margin-top:9px">Browse pages step by step</button>
+          <div class="note">Browse mode khud pages kholta hai aur har step dikhata hai. Sirf padhta hai — kuch bhejta ya bharta nahi.</div>
         </div>
+        <div id="bLog"></div>
         <div id="rOut" style="margin-top:16px"></div>
       </div>
     </section>
@@ -303,6 +305,20 @@ h3.sec{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:#7C86A
       <div class="pg-inner">
         <h3 class="sec">Connectors</h3>
         <div class="card" id="connList"></div>
+        <div id="mailBox" class="hide" style="margin-top:16px">
+          <h3 class="sec">Send an email</h3>
+          <div class="card">
+            <div class="field"><label>To</label><input id="mTo" type="email" placeholder="name@example.com"></div>
+            <div class="field"><label>Subject</label><input id="mSub" placeholder="Subject"></div>
+            <div class="field"><label>Message</label><textarea id="mBody" rows="4" placeholder="Likho…"></textarea></div>
+            <button class="btn ghost" id="mReview">Review before sending</button>
+            <div id="mConfirm" class="hide" style="margin-top:12px;border-top:1px dashed rgba(255,255,255,.14);padding-top:12px">
+              <div class="note" style="text-align:left;margin:0 0 8px">Ye bilkul yehi email jayegi:</div>
+              <div id="mPreview" style="font-size:13.4px;background:rgba(8,12,26,.7);border:1px solid var(--line);border-radius:12px;padding:11px;white-space:pre-wrap"></div>
+              <button class="btn amber" id="mSend" style="margin-top:10px">Send now</button>
+            </div>
+          </div>
+        </div>
         <div class="note" style="text-align:left;margin-top:14px">Har connector alag se judta hai. Google/Gmail ke liye Google ki app verification chahiye — tab tak sirf owner account par chalta hai.</div>
       </div>
     </section>
@@ -734,6 +750,45 @@ $('#renderGo').onclick = async () => {
   }
 };
 
+/* ---------------- browse ---------------- */
+$('#bGo').onclick = async () => {
+  const goal = $('#rq').value.trim(); if (!goal) { toast('Pehle likho kya dhoondhna hai.'); return; }
+  const btn = $('#bGo'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Browsing…';
+  $('#bLog').innerHTML = '<div class="card" style="margin-top:16px"><b style="font-size:13.5px">Steps</b><div id="bSteps" class="note" style="text-align:left;margin-top:8px">Shuru kar raha hoon…</div></div>';
+  const r = await api('browse', { goal }, { timeout: 110000 });
+  btn.disabled = false; btn.textContent = 'Browse pages step by step';
+  if (!r.ok) { $('#bSteps').innerHTML = '<span style="color:var(--red)">' + esc(r.error || 'Failed') + '</span>'; return; }
+  if (r.usage) { ME.usage = r.usage; paintUsage(r.usage); }
+  $('#bSteps').innerHTML = (r.steps || []).map((s, i) =>
+    '<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)">' +
+    '<span style="color:#7C86A8;font-size:11.5px;min-width:16px">' + (i + 1) + '</span>' +
+    '<span style="font-size:12.8px;color:#D6DCF5">' + esc(s.label || s.kind) +
+    (s.url ? ' <a href="' + esc(s.url) + '" target="_blank" rel="noopener" style="font-size:11.5px">open</a>' : '') + '</span></div>').join('');
+  $('#rOut').innerHTML = '<div class="card"><div style="font-size:14.6px;line-height:1.55">' + md(r.answer) + '</div>' +
+    ((r.sources || []).length ? '<div class="src" style="margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.12);display:flex;flex-direction:column;gap:6px"><b style="font-size:12px;color:var(--dim)">Pages read</b>' +
+      r.sources.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener" style="font-size:12.6px">' + esc(x.title || x.url) + '</a>').join('') + '</div>' : '') + '</div>';
+};
+
+/* ---------------- mail compose ---------------- */
+let pendingMail = null;
+$('#mReview').onclick = () => {
+  const to = $('#mTo').value.trim(), sub = $('#mSub').value.trim(), body = $('#mBody').value;
+  if (!to || !body.trim()) { toast('To aur message zaroori hai.'); return; }
+  pendingMail = { to: to, subject: sub, body: body };
+  $('#mPreview').textContent = 'To: ' + to + '\nSubject: ' + (sub || '(no subject)') + '\n\n' + body;
+  $('#mConfirm').classList.remove('hide');
+};
+$('#mSend').onclick = async () => {
+  if (!pendingMail) return;
+  const btn = $('#mSend'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Sending…';
+  const r = await api('mail', { op: 'send', to: pendingMail.to, subject: pendingMail.subject, body: pendingMail.body }, { timeout: 60000 });
+  btn.disabled = false; btn.textContent = 'Send now';
+  if (r.ok) {
+    toast('Email chali gayi: ' + pendingMail.to);
+    $('#mConfirm').classList.add('hide'); $('#mTo').value = ''; $('#mSub').value = ''; $('#mBody').value = ''; pendingMail = null;
+  } else toast('Nahi gayi: ' + (r.error || 'error'));
+};
+
 /* ---------------- connectors ---------------- */
 function paintConnectors() {
   const owner = ME.user && ME.user.owner;
@@ -744,6 +799,7 @@ function paintConnectors() {
     { n: 'Notion', d: 'Pages aur notes', s: 'soon' },
     { n: 'Instagram / YouTube', d: 'Post aur analytics', s: 'soon' }
   ];
+  $('#mailBox').classList.toggle('hide', !owner);
   $('#connList').innerHTML = rows.map(r =>
     '<div class="rowline"><div class="grow"><b>' + esc(r.n) + '</b><span>' + esc(r.d) + '</span></div>' +
     '<span class="pill ' + (r.s === 'ok' ? 'ok' : 'soon') + '">' + (r.s === 'ok' ? 'Connected' : 'Coming') + '</span></div>').join('');
