@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0E0F11">
-<title>Saarthi</title>
+<title>Tejas</title>
 <style>
 :root{
   --bg:#0E0F11; --surface:#16181C; --surface2:#1D2025; --line:#26292F;
@@ -250,7 +250,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
     <button class="iconbtn" id="btnMenu" aria-label="Menu">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
-    <div class="title" id="topTitle">Saarthi</div>
+    <div class="title" id="topTitle">Tejas</div>
     <div class="hdr-right">
       <button class="hdr-pill" id="hdrPill">Free</button>
       <button class="iconbtn hide" id="hdrPlus" aria-label="New chat">
@@ -291,7 +291,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
       <button class="cbtn plus" id="btnPlus" aria-label="Add to chat">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       </button>
-      <textarea id="ta" rows="1" placeholder="Message Saarthi"></textarea>
+      <textarea id="ta" rows="1" placeholder="Message Tejas"></textarea>
       <button class="chip" id="modelChip">OSS 120B
         <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
       </button>
@@ -302,13 +302,13 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
         <svg id="sendIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
       </button>
     </div>
-    <div class="foot">Saarthi can make mistakes. Check important info.</div>
+    <div class="foot">Tejas can make mistakes. Check important info.</div>
   </div>
 </div>
 
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer">
-  <div class="dhead"><div class="brand">Saarthi</div>
+  <div class="dhead"><div class="brand">Tejas</div>
     <button class="iconbtn" id="drawerClose" aria-label="Close">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
@@ -382,7 +382,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
   </div>
   <div class="mrow"><span class="lbl"><b>GPT-OSS 120B</b><span>Default. Best answers on the free plan.</span></span><span class="tick">✓</span></div>
   <div class="mrow"><span class="lbl"><b>GPT-OSS 20B</b><span>Used automatically when the main model is busy.</span></span></div>
-  <p class="note" style="margin:14px 2px 4px">Saarthi runs on free models. It switches to the small one on its own when the big one is at capacity. Photos are read by Qwen 3.8 27B, and the chip above shows whichever model actually answered your last message.</p>
+  <p class="note" style="margin:14px 2px 4px">Tejas runs on free models. It switches to the small one on its own when the big one is at capacity. Photos are read by Qwen 3.8 27B, and the chip above shows whichever model actually answered your last message.</p>
 </div>
 
 <div class="page" id="page">
@@ -482,7 +482,7 @@ function showAuth(){
   $('#pageTitle').textContent='Sign in';
   $('#pageBody').innerHTML='<div class="auth">'+
     '<div class="amark">S</div>'+
-    '<h2>Saarthi</h2>'+
+    '<h2>Tejas</h2>'+
     '<p class="sub">Your assistant for work, study and everything in between.</p>'+
     '<div id="gbtnWrap"><div id="gbtn"></div></div>'+
     '<div class="orsep">or</div>'+
@@ -491,7 +491,7 @@ function showAuth(){
     '<input class="afield" id="aName" placeholder="Name (new accounts)">'+
     '<p class="note" id="aErr" style="color:var(--danger);margin:2px 0 10px;text-align:left"></p>'+
     '<button class="btn primary" id="aGo">Continue with email</button>'+
-    '<p class="terms">By continuing you agree to use the Saarthi beta responsibly. Free plan: 40 messages a day.</p>'+
+    '<p class="terms">By continuing you agree to use the Tejas beta responsibly. Free plan: 40 messages a day.</p>'+
     '</div>';
   $('#page').classList.add('on');$('#page').classList.add('nohead');
   if(GOOGLE_CLIENT_ID){initGoogle();}
@@ -530,7 +530,7 @@ function paintHistory(){
 }
 function newChat(){
   LS.cur='';$('#thread').innerHTML='';$('#thread').classList.add('hide');$('#empty').classList.remove('hide');
-  $('#topTitle').textContent='Saarthi';setHeader(false);ATT=[];paintAttach();openDrawer(false);
+  $('#topTitle').textContent='Tejas';setHeader(false);ATT=[];paintAttach();openDrawer(false);
 }
 $('#btnNew').onclick=()=>newChat();
 function saveMsg(who,text,sources){
@@ -566,7 +566,7 @@ function paintMsg(who,text,sources){
 
 /* ---------- ui state ---------- */
 let ATT=[], WEBSEARCH=false;
-const APP_NAME='Saarthi';
+const APP_NAME='Tejas';
 const APP_PATH='saarthi';
 const APP_LINK='https://frameneststudio7-ux.github.io/jarvis/'+APP_PATH+'/';
 function setHeader(inChat){
@@ -633,7 +633,7 @@ async function send(text){
   $('#empty').classList.add('hide');$('#thread').classList.remove('hide');
   paintMsg('me',shown);saveMsg('me',shown);
   if(img&&img.preview){const last=$('#thread').lastElementChild;if(last){const im=document.createElement('img');im.src=img.preview;im.style.cssText='max-width:210px;border-radius:12px;margin-top:6px;display:block;margin-left:auto';last.appendChild(im)}}
-  if(!$('#topTitle').textContent||$('#topTitle').textContent==='Saarthi')$('#topTitle').textContent=shown.slice(0,30);
+  if(!$('#topTitle').textContent||$('#topTitle').textContent==='Tejas')$('#topTitle').textContent=shown.slice(0,30);
   setHeader(true);
   const t=typingRow();
   const payload=composeText(text);
@@ -794,7 +794,7 @@ function toolImage(){
 }
 </script>
 <script>
-let scenes=[{text:'Hello! This is Saarthi.'},{text:'In your language, for your work.'}];
+let scenes=[{text:'Hello! This is Tejas.'},{text:'In your language, for your work.'}];
 function toolVideo(){
   openPage('Video','<div class="card"><div class="field"><label>Lines (one per scene)</label><div id="lines"></div>'+
     '<button class="btn" id="addLine" style="margin-top:8px">+ Add line</button></div>'+
@@ -857,7 +857,7 @@ async function renderVideo(){
         if(line)rows.push(line);
         const y0=H/2-((rows.length-1)*68)/2;
         rows.forEach((r,i)=>g.fillText(r,W/2,y0+i*68));
-        g.fillStyle='#9BA1A9';g.font='500 24px -apple-system,Roboto,Arial';g.fillText('Saarthi',W/2,H-80);
+        g.fillStyle='#9BA1A9';g.font='500 24px -apple-system,Roboto,Arial';g.fillText('Tejas',W/2,H-80);
         const prog=Math.min(1,el/total);
         g.fillStyle='#26292F';g.fillRect(80,H-56,W-160,5);
         g.fillStyle='#3B82F6';g.fillRect(80,H-56,(W-160)*prog,5);
@@ -923,12 +923,12 @@ async function toolSettings(){
     '<div class="rowline"><div class="g"><b>Hear a sample</b><span>Plays one line in the chosen voice</span></div><button class="btn" id="vTest" style="width:auto;padding:8px 12px;font-size:13px">Play</button></div>'+
     '<div class="rowline"><div class="g"><b>Clear this chat</b><span>On this device</span></div><button class="btn" id="clr" style="width:auto;padding:8px 12px;font-size:13px">Clear</button></div>'+
     '<div class="rowline"><div class="g"><b>Sign out</b><span>From this device</span></div><button class="btn" id="out" style="width:auto;padding:8px 12px;font-size:13px">Sign out</button></div></div>'+
-    '<p class="note" style="margin-top:12px">Saarthi beta v1 · Free plan: 40 messages a day · Paid plans coming</p>');
+    '<p class="note" style="margin-top:12px">Tejas beta v1 · Free plan: 40 messages a day · Paid plans coming</p>');
   const m=await api('me');
   if(m.ok){ME=m;$('#usTxt').textContent=m.usage.used+' / '+m.usage.limit+' messages';$('#memCount').textContent=(m.facts||[]).length+' saved facts'}
   $('#thSel').onchange=e=>{applyTheme(e.target.value);toast('Theme: '+e.target.value)};
   $('#vSel').onchange=e=>{LS.voice=e.target.value;toast('Voice set');speak('Namaste. This is how I will sound.')};
-  $('#vTest').onclick=()=>speak('Namaste. Main Saarthi hoon. This is how I sound.');
+  $('#vTest').onclick=()=>speak('Namaste. Main Tejas hoon. This is how I sound.');
   $('#memGo').onclick=()=>toolMemory((m&&m.facts)||[]);
   $('#clr').onclick=()=>{LS.chats=LS.chats.filter(c=>c.id!==LS.cur);newChat();toast('Chat cleared')};
   $('#out').onclick=()=>{LS.t='';LS.u=null;LS.cur='';LS.uid='';localStorage.removeItem('s.chats');location.reload()};
@@ -1005,6 +1005,8 @@ $('#msheetClose').onclick=()=>closeSheet();
 $('#modelChip').onclick=()=>{$('#msheet').classList.add('on');$('#scrim').classList.add('on')};
 $$('.qbtn').forEach(b=>b.onclick=()=>openTool(b.dataset.tool));
 $$('.ditem[data-tool]').forEach(b=>b.onclick=()=>{openDrawer(false);openTool(b.dataset.tool)});
+const gs=document.getElementById('goSettings');if(gs)gs.onclick=()=>{openDrawer(false);openTool('settings')};
+const gu=document.getElementById('goUsage');if(gu)gu.onclick=()=>{openDrawer(false);openTool('settings')};
 
 $('#sMemory').onclick=async()=>{closeSheet();const m=await api('me');toolMemory((m&&m.facts)||[])};
 $('#sConnectors').onclick=()=>{closeSheet();toolConnectors()};
@@ -1196,7 +1198,7 @@ function toolConnectors(){
       '<div id="mConfirm" class="hide" style="margin-top:12px"><p class="note" style="margin:0 0 8px">This is exactly what will be sent:</p>'+
       '<div id="mPrev" style="background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:13.4px;white-space:pre-wrap"></div>'+
       '<button class="btn primary" id="mSend" style="margin-top:10px">Send now</button></div></div>'+
-    '<p class="note" style="margin-top:12px">Nothing here connects on its own, and Saarthi never sends anything without your press.</p>');
+    '<p class="note" style="margin-top:12px">Nothing here connects on its own, and Tejas never sends anything without your press.</p>');
 
   function filterCat(){
     const box=$('#catQ'); if(!box||!$('#catList'))return;
