@@ -765,16 +765,22 @@ function toolBrowse(){
 
 function toolImage(){
   openPage('Image','<div class="card"><div class="field"><label>Prompt</label><textarea id="ip" rows="3" placeholder="e.g. A futuristic Indian city at sunrise, cinematic"></textarea></div>'+
-    '<button class="btn primary" id="iGo">Generate image</button><p class="note" style="margin:10px 0 0">Free image model · takes 10–20 seconds</p></div><div id="iOut"></div>');
+    '<button class="btn primary" id="iGo">Generate image</button><p class="note" style="margin:10px 0 0">Free model: one picture every 45 seconds. Takes 10–20 seconds.</p></div><div id="iOut"></div>');
+  let lastImg=0;
   $('#iGo').onclick=()=>{
     const p=$('#ip').value.trim();if(!p)return;
+    const wait=Math.max(0,45000-(Date.now()-lastImg));
+    if(wait>0){toast('The free model allows one picture every 45 seconds. Try again in '+Math.ceil(wait/1000)+'s.');return}
+    lastImg=Date.now();
     const b=$('#iGo');b.disabled=true;b.innerHTML='<span class="spin"></span> Painting…';
-    const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(p)+'?width=768&height=1024&nologo=true&seed='+Math.floor(Math.random()*999999);
-    $('#iOut').innerHTML='<div class="card"><div class="note">Generating image…</div><img class="genimg" id="gi" src="'+url+'" alt=""></div>';
+    const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(p)+'?width=768&height=1024&seed='+Math.floor(Math.random()*999999);
+    const box=$('#iOut');
+    box.innerHTML='<div class="card"><div class="note">Generating image…</div><img class="genimg" id="gi" src="'+url+'" alt=""></div>';
     const img=$('#gi');
     img.onload=()=>{b.disabled=false;b.textContent='Generate image'};
-    img.onerror=()=>{b.disabled=false;b.textContent='Generate image';$('#iOut').innerHTML='<div class="card note" style="color:var(--danger)">Image failed. Try again.</div>'};
-    setTimeout(()=>{b.disabled=false;b.textContent='Generate image'},25000);
+    img.onerror=()=>{b.disabled=false;b.textContent='Generate image';lastImg=Date.now();
+      box.innerHTML='<div class="card note" style="color:var(--danger)">The free model refused. It allows one picture every 45 seconds. Wait a moment, then press again.</div>'};
+    setTimeout(()=>{b.disabled=false;b.textContent='Generate image'},30000);
   };
 }
 </script>
@@ -1199,7 +1205,7 @@ function toolConnectors(){
     const rows=[];
     rows.push('<div class="crow">'+gl('mail')+'<div class="g"><b>Google account</b><span>'+esc(u.email||'signed in')+'</span></div><span class="pill ok">Connected</span></div>');
     if(owner)rows.push('<div class="crow wrap">'+gl('mail')+'<div class="g"><b>Gmail</b><span>Reads your inbox, sends only after you approve</span></div><span class="pill ok">Connected</span></div>');
-    if(!items.length)rows.push('<div class="note" style="padding:8px 0">No services yet. Pick one from the list below.</div>');
+    if(!items.length)rows.push('<div class="note" style="padding:8px 0">No other services yet. Pick one from the list below.</div>');
     items.forEach(it=>rows.push(connCard(it)));
     box.innerHTML=rows.join('');
     const taken=items.map(it=>String(it.name||'').toLowerCase()).filter(Boolean);
