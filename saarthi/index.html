@@ -1128,8 +1128,8 @@ const CAT=[
 function connCard(it){
   const host=(it.url||'').replace(/^https?:\/\//,'').split('/')[0];
   return '<div class="crow">'+gl('plug')+'<div class="g"><b>'+esc(it.name)+'</b><span>'+esc(host)+(it.hasKey?' - key saved':'')+'</span></div>'+
-    '<button class="cbtn cbtnk" data-test="'+esc(it.id)+'">Test</button>'+
-    '<button class="cbtn cbtnk warn" data-del="'+esc(it.id)+'">Remove</button></div>';
+    '<button class="cbtn cbtnk" style="width:auto;height:auto;border-radius:9px;padding:7px 12px;font-size:12.5px;font-weight:550;flex:none;white-space:nowrap;display:inline-block" data-test="'+esc(it.id)+'">Test</button>'+
+    '<button class="cbtn cbtnk warn" style="width:auto;height:auto;border-radius:9px;padding:7px 12px;font-size:12.5px;font-weight:550;flex:none;white-space:nowrap;display:inline-block" data-del="'+esc(it.id)+'">Remove</button></div>';
 }
 function toolConnectors(){
   const u=ME.user||{}, owner=!!u.owner;
@@ -1147,7 +1147,7 @@ function toolConnectors(){
         const mode=c[3];
         return '<div class="crow" data-name="'+esc(c[1].toLowerCase())+'" data-i="'+idx+'">'+gl('plug')+
           '<div class="g"><b>'+esc(c[1])+'</b><span>'+(mode==='oauth'?esc(c[4]):(mode==='none'?'No key needed':esc(c[2].replace(/^https?:\/\//,'').split('/')[0])))+'</span></div>'+
-          (mode==='oauth'?'<span class="pill off">Needs OAuth app</span>':'<button class="cbtn cbtnk" data-conn="'+idx+'">Connect</button>')+
+          (mode==='oauth'?'<span class="pill off">Needs OAuth app</span>':'<button class="cbtn cbtnk" style="width:auto;height:auto;border-radius:9px;padding:7px 12px;font-size:12.5px;font-weight:550;flex:none;white-space:nowrap;display:inline-block" data-conn="'+idx+'">Connect</button>')+
         '</div>';
       }).join('')+'</div>').join('')+'</div>'+
     '<div class="h3">Add custom connector</div><div class="card">'+
