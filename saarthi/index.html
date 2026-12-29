@@ -765,7 +765,8 @@ function toolBrowse(){
 
 function toolImage(){
   openPage('Image','<div class="card"><div class="field"><label>Prompt</label><textarea id="ip" rows="3" placeholder="e.g. A futuristic Indian city at sunrise, cinematic"></textarea></div>'+
-    '<button class="btn primary" id="iGo">Generate image</button><p class="note" style="margin:10px 0 0">Free model: one picture every 45 seconds. Connect Pollinations or Hugging Face in Connectors for more.</p></div><div id="iOut"></div>');
+    '<button class="btn primary" id="iGo">Generate image</button><p class="note" id="iNote" style="margin:10px 0 0">Free model: one picture every 45 seconds.</p></div><div id="iOut"></div>');
+  api('cf',{op:'status'}).then(r=>{if(r&&r.connected){const n=$('#iNote');if(n)n.textContent='Cloudflare is connected. Images use it first; its free allowance resets at midnight UTC.'}});
   let lastImg=0;
   const busy=(b,on)=>{if(on){b.disabled=true;b.innerHTML='<span class="spin"></span> Painting…'}else{b.disabled=false;b.textContent='Generate image'}};
   $('#iGo').onclick=async()=>{
