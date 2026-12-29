@@ -1070,8 +1070,35 @@ function addFiles(list){
         item.data=cv.toDataURL('image/jpeg',0.72);item.preview=item.data;item.img=im;paintAttach();
       };im.src=String(rd.result||'')};
       rd.readAsDataURL(f);
+    }else if(/^video\//.test(f.type||'')){
+      const item={name:f.name,type:f.type,text:'',data:'',preview:''};
+      ATT.push(item);paintAttach();
+      const rd=new FileReader();
+      rd.onload=()=>{
+        const v=document.createElement('video');
+        v.muted=true;v.playsInline=true;v.preload='auto';
+        v.onloadedmetadata=()=>{
+          const dur=isFinite(v.duration)?v.duration:0;
+          item.text='Video: '+f.name+(dur?' ('+dur.toFixed(1)+' seconds)':'')+'. The picture below is a frame from it.';
+          try{v.currentTime=Math.min(1,Math.max(0.1,dur/2))}catch(e){}
+        };
+        v.onseeked=()=>{
+          try{
+            const max=1000;let w=v.videoWidth||640,h=v.videoHeight||360;
+            if(Math.max(w,h)>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
+            const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+            cv.getContext('2d').drawImage(v,0,0,w,h);
+            item.data=cv.toDataURL('image/jpeg',0.72);item.preview=item.data;paintAttach();
+          }catch(e){}
+        };
+        v.onerror=()=>{item.text='Video: '+f.name+'. This phone could not open the video to take a frame.';paintAttach()};
+        v.src=String(rd.result||'');
+      };
+      rd.readAsDataURL(f);
     }else{
-      ATT.push({name:f.name,type:f.type,text:''});paintAttach();
+      const item={name:f.name,type:f.type,text:''};
+      item.text='File: '+f.name+' ('+(f.type||'unknown type')+', '+(f.size?Math.round(f.size/1024)+' KB':'size unknown')+'). This type cannot be read yet, so do not guess what is inside it - tell the user plainly.';
+      ATT.push(item);paintAttach();
     }
   });
 }
