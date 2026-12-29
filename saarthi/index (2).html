@@ -155,13 +155,13 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
   <main id="main">
     <div class="inner">
       <section class="empty" id="empty">
-        <h1 id="greet">Namaste</h1>
-        <p>Kuch bhi poochho — kaam, padhai, research, ya video.</p>
+        <h1 id="greet">Hello</h1>
+        <p>Ask anything — work, study, research, or video.</p>
         <div class="prompts">
-          <button class="prompt" data-q="YouTube Shorts ke liye phone se editing ka 3-step plan do, Hindi mein"><span>✎</span><div>Phone se Shorts editing ka 3-step plan</div></button>
-          <button class="prompt" data-q="GST ko simple Hindi mein samjhao, ek example ke saath"><span>?</span><div>GST simple Hindi mein, example ke saath</div></button>
-          <button class="prompt" data-q="Aaj ki bhar ki top India news, links ke saath"><span>◎</span><div>Aaj ki top India news, links ke saath</div></button>
-          <button class="prompt" data-q="Mujhe ek 30-second video ka script likho: subah ki aadat"><span>▶</span><div>30-second video ka script likho</div></button>
+          <button class="prompt" data-q="Give me a 3-step plan to edit YouTube Shorts on a phone"><span>✎</span><div>3-step plan to edit Shorts on a phone</div></button>
+          <button class="prompt" data-q="Explain GST in simple English with one example"><span>?</span><div>Explain GST with one example</div></button>
+          <button class="prompt" data-q="Today's top India news, with links"><span>◎</span><div>Today's top India news, with links</div></button>
+          <button class="prompt" data-q="Write me a 30-second video script about morning habits"><span>▶</span><div>Write a 30-second video script</div></button>
         </div>
       </section>
       <section class="thread hide" id="thread"></section>
@@ -175,7 +175,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
       <button class="cbtn mic" id="btnMic" aria-label="Voice">🎙</button>
       <button class="cbtn send" id="btnSend" aria-label="Send">↑</button>
     </div>
-    <div class="foot">Saarthi beta · free · 40 messages a day</div>
+    <div class="foot">Saarthi beta · Free · 40 messages a day</div>
   </div>
 </div>
 
@@ -183,21 +183,21 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
 <aside class="drawer" id="drawer">
   <div class="dhead"><div class="brand">Saarthi</div><button class="iconbtn" id="drawerClose">✕</button></div>
   <button class="dnew" id="btnNew"><span>＋</span> New chat</button>
-  <div class="dsec">Recent</div>
+  <div class="dsec">Recent chats</div>
   <div class="dlist" id="histList"></div>
   <div class="dfoot">
     <button class="ditem" id="goSettings">⚙ Settings</button>
-    <button class="ditem" id="goUsage">📊 Usage &amp; memory</button>
+    <button class="ditem" id="goUsage">📊 Usage and memory</button>
   </div>
 </aside>
 
 <div class="sheet" id="sheet">
   <div class="grab"></div>
-  <button class="srow" data-tool="research"><span class="si">🔎</span><div>Research<small>Web se jawab, sources ke saath</small></div></button>
-  <button class="srow" data-tool="browse"><span class="si">🧭</span><div>Browse<small>Pages kholo, har step dekho</small></div></button>
-  <button class="srow" data-tool="image"><span class="si">🖼</span><div>Image<small>Prompt se image banao</small></div></button>
-  <button class="srow" data-tool="video"><span class="si">🎬</span><div>Video<small>Lines + awaaz + captions</small></div></button>
-  <button class="srow" data-tool="connect"><span class="si">🔗</span><div>Connect &amp; email<small>Gmail bhejo, connectors dekho</small></div></button>
+  <button class="srow" data-tool="research"><span class="si">🔎</span><div>Research<small>Answers from the web, with sources</small></div></button>
+  <button class="srow" data-tool="browse"><span class="si">🧭</span><div>Browse<small>Open pages and see every step</small></div></button>
+  <button class="srow" data-tool="image"><span class="si">🖼</span><div>Image<small>Make an image from a prompt</small></div></button>
+  <button class="srow" data-tool="video"><span class="si">🎬</span><div>Video<small>Lines, voice and captions</small></div></button>
+  <button class="srow" data-tool="connect"><span class="si">🔗</span><div>Connect and email<small>Send email, manage connectors</small></div></button>
 </div>
 
 <div class="page" id="page">
@@ -205,6 +205,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
   <div class="pbody" id="pageBody"></div>
 </div>
 <script>
+const GOOGLE_CLIENT_ID='843348778973-m9q0hes3uo1j20oppkjmne2lnu6qk93o.apps.googleusercontent.com';
 const API='https://script.google.com/macros/s/AKfycbwf3nykWh3b788RYFLzbYTJ1-E0Th3BwsW8KU8KtGsMElkRWu8d4yvqvAye4rI12lw8/exec';
 const $=(s,r)=>(r||document).querySelector(s);
 const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
@@ -239,22 +240,24 @@ async function api(action,params,opts){
     const j=await r.json();
     if(j&&j.error==='session_expired'){LS.t='';showAuth();}
     return j;
-  }catch(e){return{ok:false,error:(e&&e.name==='AbortError')?'Timeout — dobara try karo.':'Network problem.'}}
+  }catch(e){return{ok:false,error:(e&&e.name==='AbortError')?'Timed out. Please try again.':'Network problem.'}}
   finally{clearTimeout(to)}
 }
 
 function showAuth(){
   $('#pageTitle').textContent='Sign in';
-  $('#pageBody').innerHTML='<p class="note" style="margin:0 0 14px">Saarthi use karne ke liye sign in karo.</p>'+
-    '<div class="card"><div class="field"><label>Email</label><input id="aEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"></div>'+
-    '<div class="field"><label>Passcode</label><input id="aPass" type="password" autocomplete="current-password" placeholder="min 6 characters"></div>'+
-    '<div class="field"><label>Naam (naye account ke liye)</label><input id="aName" placeholder="Aapka naam"></div>'+
+  $('#pageBody').innerHTML='<p class="note" style="margin:0 0 14px">Sign in to use Saarthi.</p>'+
+    '<div class="card"><div id="gbtnWrap" class="hide" style="margin-bottom:14px"><div id="gbtn"></div><div style="text-align:center;color:var(--faint);font-size:12px;margin:12px 0 2px">or use email</div></div>'+
+    '<div class="field"><label>Email</label><input id="aEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"></div>'+
+    '<div class="field"><label>Passcode</label><input id="aPass" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div>'+
+    '<div class="field"><label>Name (for a new account)</label><input id="aName" placeholder="Your name"></div>'+
     '<p class="note" id="aErr" style="color:var(--danger);margin:0 0 10px"></p>'+
     '<button class="btn primary" id="aGo">Sign in / create account</button></div>';
   $('#page').classList.add('on');
+  if(GOOGLE_CLIENT_ID){$('#gbtnWrap').classList.remove('hide');initGoogle();}
   $('#aGo').onclick=async()=>{
     const email=$('#aEmail').value.trim(),pass=$('#aPass').value,name=$('#aName').value.trim();
-    if(!email||!pass){$('#aErr').textContent='Email aur passcode chahiye.';return}
+    if(!email||!pass){$('#aErr').textContent='Enter your email and passcode.';return}
     const b=$('#aGo');b.disabled=true;b.innerHTML='<span class="spin"></span> Please wait';
     let r=await api('login',{email,pass});
     if(!r.ok&&/No account/i.test(r.error||''))r=await api('signup',{email,pass,name});
@@ -281,7 +284,7 @@ $('#pageBack').onclick=()=>{$('#page').classList.remove('on');$('#pageBody').inn
 
 function paintHistory(){
   const list=$('#histList');const chats=LS.chats;
-  if(!chats.length){list.innerHTML='<div class="ditem" style="color:var(--faint)">Abhi koi chat nahi</div>';return}
+  if(!chats.length){list.innerHTML='<div class="ditem" style="color:var(--faint)">No chats yet</div>';return}
   list.innerHTML=chats.map(c=>'<button class="ditem'+(c.id===LS.cur?' on':'')+'" data-id="'+c.id+'">'+esc(c.title||'Chat')+'</button>').join('');
   $$('#histList .ditem').forEach(b=>b.onclick=()=>{loadChat(b.dataset.id);openDrawer(false)});
 }
@@ -336,8 +339,8 @@ async function send(text){
   const r=await api('chat',{text:text});
   t.remove();busy=false;$('#btnSend').disabled=false;
   if(!r.ok){
-    if(r.error==='limit')paintMsg('ai','Aaj ka free limit ('+r.usage.limit+') khatam ho gaya. Kal reset hoga.');
-    else paintMsg('ai','Kuch galat hua: '+(r.error||'error'));
+    if(r.error==='limit')paintMsg('ai','You have used today\'s free limit ('+r.usage.limit+'). It resets tomorrow.');
+    else paintMsg('ai','Something went wrong: '+(r.error||'error'));
     return;
   }
   paintMsg('ai',r.reply,r.sources);saveMsg('ai',r.reply,r.sources);
@@ -347,15 +350,15 @@ async function send(text){
 
 $('#btnMic').onclick=()=>{
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){toast('Is browser mein voice input nahi hai — Chrome use karo.');return}
+  if(!SR){toast('Voice input is not available in this browser. Try Chrome.');return}
   if(window.__rec){try{window.__rec.stop()}catch(e){}return}
   const rec=new SR();rec.lang='hi-IN';rec.interimResults=true;rec.continuous=false;
   let fin='';
   rec.onstart=()=>{$('#btnMic').classList.add('rec')};
   rec.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=x;else it+=x}ta.value=fin||it};
-  rec.onerror=e=>{$('#btnMic').classList.remove('rec');window.__rec=null;toast('Mic: '+e.error)};
+  rec.onerror=e=>{$('#btnMic').classList.remove('rec');window.__rec=null;toast('Microphone: '+e.error)};
   rec.onend=()=>{$('#btnMic').classList.remove('rec');window.__rec=null;const v=(ta.value||fin).trim();if(v){ta.value='';send(v)}};
-  window.__rec=rec;try{rec.start()}catch(e){toast('Mic start nahi hua')}
+  window.__rec=rec;try{rec.start()}catch(e){toast('Could not start the microphone')}
 };
 function speak(text){
   try{
@@ -378,7 +381,7 @@ function openTool(tool){
 }
 
 function toolResearch(){
-  openPage('Research','<div class="card"><div class="field"><label>Kya dhoondhna hai?</label><textarea id="rq" rows="3" placeholder="e.g. Best free video editors for Android"></textarea></div>'+
+  openPage('Research','<div class="card"><div class="field"><label>What do you want to find?</label><textarea id="rq" rows="3" placeholder="e.g. Best free video editors for Android"></textarea></div>'+
     '<button class="btn primary" id="rGo">Search with sources</button></div><div id="rOut" style="margin-top:14px"></div>');
   $('#rGo').onclick=async()=>{
     const q=$('#rq').value.trim();if(!q)return;
@@ -394,14 +397,14 @@ function toolResearch(){
 }
 
 function toolBrowse(){
-  openPage('Browse','<div class="card"><div class="field"><label>Kya dhoondhna hai?</label><textarea id="bq" rows="3" placeholder="e.g. ISRO Gaganyaan ki latest status"></textarea></div>'+
+  openPage('Browse','<div class="card"><div class="field"><label>What do you want to find?</label><textarea id="bq" rows="3" placeholder="e.g. Latest ISRO Gaganyaan status"></textarea></div>'+
     '<button class="btn primary" id="bGo">Browse pages</button>'+
-    '<p class="note" style="margin:10px 0 0">Ye khud pages kholta hai aur har step dikhata hai. Sirf padhta hai — kuch bhejta, bharta ya kharidta nahi.</p></div>'+
+    '<p class="note" style="margin:10px 0 0">It opens pages itself and shows every step. It only reads - it never sends, fills a form or buys.</p></div>'+
     '<div id="bSteps" style="margin-top:14px"></div><div id="bOut" style="margin-top:12px"></div>');
   $('#bGo').onclick=async()=>{
     const g=$('#bq').value.trim();if(!g)return;
     const b=$('#bGo');b.disabled=true;b.innerHTML='<span class="spin"></span> Browsing…';
-    $('#bSteps').innerHTML='<div class="card"><div class="note">Pages khol raha hoon…</div></div>';
+    $('#bSteps').innerHTML='<div class="card"><div class="note">Opening pages…</div></div>';
     const r=await api('browse',{goal:g},{timeout:110000});
     b.disabled=false;b.textContent='Browse pages';
     if(!r.ok){$('#bSteps').innerHTML='<div class="card note" style="color:var(--danger)">'+esc(r.error||'Failed')+'</div>';return}
@@ -414,27 +417,27 @@ function toolBrowse(){
 
 function toolImage(){
   openPage('Image','<div class="card"><div class="field"><label>Prompt</label><textarea id="ip" rows="3" placeholder="e.g. A futuristic Indian city at sunrise, cinematic"></textarea></div>'+
-    '<button class="btn primary" id="iGo">Generate image</button><p class="note" style="margin:10px 0 0">Free image model · 10–20 second</p></div><div id="iOut"></div>');
+    '<button class="btn primary" id="iGo">Generate image</button><p class="note" style="margin:10px 0 0">Free image model · takes 10–20 seconds</p></div><div id="iOut"></div>');
   $('#iGo').onclick=()=>{
     const p=$('#ip').value.trim();if(!p)return;
     const b=$('#iGo');b.disabled=true;b.innerHTML='<span class="spin"></span> Painting…';
     const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(p)+'?width=768&height=1024&nologo=true&seed='+Math.floor(Math.random()*999999);
-    $('#iOut').innerHTML='<div class="card"><div class="note">Image ban rahi hai…</div><img class="genimg" id="gi" src="'+url+'" alt=""></div>';
+    $('#iOut').innerHTML='<div class="card"><div class="note">Generating image…</div><img class="genimg" id="gi" src="'+url+'" alt=""></div>';
     const img=$('#gi');
     img.onload=()=>{b.disabled=false;b.textContent='Generate image'};
-    img.onerror=()=>{b.disabled=false;b.textContent='Generate image';$('#iOut').innerHTML='<div class="card note" style="color:var(--danger)">Image nahi bani. Dobara try karo.</div>'};
+    img.onerror=()=>{b.disabled=false;b.textContent='Generate image';$('#iOut').innerHTML='<div class="card note" style="color:var(--danger)">Image failed. Try again.</div>'};
     setTimeout(()=>{b.disabled=false;b.textContent='Generate image'},25000);
   };
 }
 </script>
 <script>
-let scenes=[{text:'Namaste! Main Saarthi hoon.'},{text:'Aapki bhasha mein, aapke kaam ke liye.'}];
+let scenes=[{text:'Hello! This is Saarthi.'},{text:'In your language, for your work.'}];
 function toolVideo(){
-  openPage('Video','<div class="card"><div class="field"><label>Lines (har line ek scene)</label><div id="lines"></div>'+
+  openPage('Video','<div class="card"><div class="field"><label>Lines (one per scene)</label><div id="lines"></div>'+
     '<button class="btn" id="addLine" style="margin-top:8px">+ Add line</button></div>'+
-    '<div class="field"><label>Awaaz</label><select id="vlang"><option value="hi">Hindi</option><option value="en">English</option><option value="en-IN">English (India)</option><option value="mr">Marathi</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="bn">Bengali</option></select></div>'+
+    '<div class="field"><label>Voice</label><select id="vlang"><option value="hi">Hindi</option><option value="en">English</option><option value="en-IN">English (India)</option><option value="mr">Marathi</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="bn">Bengali</option></select></div>'+
     '<button class="btn primary" id="vGo">Render video</button>'+
-    '<p class="note" style="margin:10px 0 0">720×1280 vertical · voice + captions · webm download</p></div><div id="vOut"></div>');
+    '<p class="note" style="margin:10px 0 0">720×1280 vertical · voice and captions · downloads as webm</p></div><div id="vOut"></div>');
   paintLines();
   $('#addLine').onclick=()=>{scenes.push({text:''});paintLines()};
   $('#vGo').onclick=renderVideo;
@@ -453,15 +456,15 @@ async function fetchTTS(text,lang){
 }
 async function renderVideo(){
   const lines=scenes.map(s=>(s.text||'').trim()).filter(Boolean);
-  if(!lines.length){toast('Ek line likho.');return}
+  if(!lines.length){toast('Add at least one line.');return}
   const b=$('#vGo');b.disabled=true;b.innerHTML='<span class="spin"></span> Rendering…';
   const lang=$('#vlang').value;
-  $('#vOut').innerHTML='<div class="card"><div class="note" id="vs">Awaaz taiyaar kar raha hoon…</div></div>';
+  $('#vOut').innerHTML='<div class="card"><div class="note" id="vs">Preparing voice…</div></div>';
   try{
     const ctx=new (window.AudioContext||window.webkitAudioContext)();
     const buffers=[];
     for(let i=0;i<lines.length;i++){
-      $('#vs').textContent='Awaaz '+(i+1)+'/'+lines.length+'…';
+      $('#vs').textContent='Voice '+(i+1)+'/'+lines.length+'…';
       const ab=await fetchTTS(lines[i],lang);
       if(ab){try{buffers.push(await ctx.decodeAudioData(ab.slice(0)))}catch(e){buffers.push(null)}}else buffers.push(null);
     }
@@ -477,7 +480,7 @@ async function renderVideo(){
     let off=ctx.currentTime+.15;
     buffers.forEach((buf,i)=>{if(!buf)return;const src=ctx.createBufferSource();src.buffer=buf;src.connect(dest);src.start(off);off+=durs[i]});
     const starts=[];let acc=0;durs.forEach(d=>{starts.push(acc);acc+=d});
-    $('#vs').textContent='Video render ho raha hai ('+Math.round(total)+'s)…';
+    $('#vs').textContent='Rendering video ('+Math.round(total)+'s)…';
     const t0=performance.now();
     await new Promise(res=>{
       function frame(){
@@ -508,15 +511,15 @@ async function renderVideo(){
     b.disabled=false;b.textContent='Render video';
   }catch(e){
     b.disabled=false;b.textContent='Render video';
-    $('#vOut').innerHTML='<div class="card note" style="color:var(--danger)">Render fail: '+esc(e.message)+'</div>';
+    $('#vOut').innerHTML='<div class="card note" style="color:var(--danger)">Render failed: '+esc(e.message)+'</div>';
   }
 }
 
 function toolConnect(){
   const owner=ME.user&&ME.user.owner;
-  const rows=[['Google / Gmail',owner?'Inbox padhna, mail bhejna':'Owner account par available',owner],
-    ['Google Drive','Files save karna',false],['Slack','Messages aur channels',false],
-    ['Notion','Pages aur notes',false],['Instagram / YouTube','Post aur analytics',false]];
+  const rows=[['Google / Gmail',owner?'Read your inbox and send mail':'Available on the owner account',owner],
+    ['Google Drive','Save files',false],['Slack','Messages and channels',false],
+    ['Notion','Pages and notes',false],['Instagram / YouTube','Posts and analytics',false]];
   openPage('Connect','<div class="card">'+rows.map(r=>'<div class="rowline"><div class="g"><b>'+r[0]+'</b><span>'+r[1]+'</span></div><span class="pill '+(r[2]?'ok':'')+'">'+(r[2]?'Connected':'Coming')+'</span></div>').join('')+'</div>'+
     (owner?'<div class="h3">Send an email</div><div class="card"><div class="field"><label>To</label><input id="mTo" type="email" placeholder="name@example.com"></div>'+
       '<div class="field"><label>Subject</label><input id="mSub" placeholder="Subject"></div>'+
@@ -525,12 +528,12 @@ function toolConnect(){
       '<div id="mConfirm" class="hide" style="margin-top:12px"><p class="note" style="margin:0 0 8px">Ye bilkul yehi email jayegi:</p>'+
       '<div id="mPrev" style="background:#0F1114;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:13.4px;white-space:pre-wrap"></div>'+
       '<button class="btn primary" id="mSend" style="margin-top:10px">Send now</button></div></div>':'')+
-    '<p class="note" style="margin-top:12px">Email sirf owner account se jata hai. Baaki connectors ke liye Google verification chahiye.</p>');
+    '<p class="note" style="margin-top:12px">Email sends from the owner account only. Other connectors need Google verification.</p>');
   if(owner){
     let pend=null;
     $('#mReview').onclick=()=>{
       const to=$('#mTo').value.trim(),sub=$('#mSub').value.trim(),body=$('#mBody').value;
-      if(!to||!body.trim()){toast('To aur message chahiye.');return}
+      if(!to||!body.trim()){toast('Add a recipient and a message.');return}
       pend={to:to,subject:sub,body:body};
       $('#mPrev').textContent='To: '+to+'\nSubject: '+(sub||'(no subject)')+'\n\n'+body;
       $('#mConfirm').classList.remove('hide');
@@ -540,8 +543,8 @@ function toolConnect(){
       const b=$('#mSend');b.disabled=true;b.innerHTML='<span class="spin"></span> Sending…';
       const r=await api('mail',{op:'send',to:pend.to,subject:pend.subject,body:pend.body},{timeout:60000});
       b.disabled=false;b.textContent='Send now';
-      if(r.ok){toast('Email chali gayi');$('#mConfirm').classList.add('hide');$('#mTo').value='';$('#mSub').value='';$('#mBody').value='';pend=null}
-      else toast('Nahi gayi: '+(r.error||'error'));
+      if(r.ok){toast('Email sent');$('#mConfirm').classList.add('hide');$('#mTo').value='';$('#mSub').value='';$('#mBody').value='';pend=null}
+      else toast('Not sent: '+(r.error||'error'));
     };
   }
 }
@@ -552,13 +555,13 @@ async function toolSettings(){
     '<div class="rowline"><div class="g"><b>Usage today</b><span id="usTxt">—</span></div></div>'+
     '<div class="rowline"><div class="g"><b>Memory</b><span id="memCount">—</span></div><button class="btn" id="memGo" style="width:auto;padding:8px 12px;font-size:13px">Open</button></div>'+
     (u.owner?'<div class="rowline"><div class="g"><b>Admin</b><span>Users, usage, errors</span></div><button class="btn" id="admGo" style="width:auto;padding:8px 12px;font-size:13px">Open</button></div>':'')+
-    '<div class="rowline"><div class="g"><b>Clear this chat</b><span>Device par</span></div><button class="btn" id="clr" style="width:auto;padding:8px 12px;font-size:13px">Clear</button></div>'+
-    '<div class="rowline"><div class="g"><b>Sign out</b><span>Is device se</span></div><button class="btn" id="out" style="width:auto;padding:8px 12px;font-size:13px">Sign out</button></div></div>'+
-    '<p class="note" style="margin-top:12px">Saarthi beta v1 · free plan 40 messages/day · paid plans coming</p>');
+    '<div class="rowline"><div class="g"><b>Clear this chat</b><span>On this device</span></div><button class="btn" id="clr" style="width:auto;padding:8px 12px;font-size:13px">Clear</button></div>'+
+    '<div class="rowline"><div class="g"><b>Sign out</b><span>From this device</span></div><button class="btn" id="out" style="width:auto;padding:8px 12px;font-size:13px">Sign out</button></div></div>'+
+    '<p class="note" style="margin-top:12px">Saarthi beta v1 · Free plan: 40 messages a day · Paid plans coming</p>');
   const m=await api('me');
   if(m.ok){ME=m;$('#usTxt').textContent=m.usage.used+' / '+m.usage.limit+' messages';$('#memCount').textContent=(m.facts||[]).length+' saved facts'}
   $('#memGo').onclick=()=>toolMemory((m&&m.facts)||[]);
-  $('#clr').onclick=()=>{LS.chats=LS.chats.filter(c=>c.id!==LS.cur);newChat();toast('Chat clear')};
+  $('#clr').onclick=()=>{LS.chats=LS.chats.filter(c=>c.id!==LS.cur);newChat();toast('Chat cleared')};
   $('#out').onclick=()=>{LS.t='';LS.u=null;LS.cur='';location.reload()};
   if(u.owner&&$('#admGo'))$('#admGo').onclick=async()=>{
     openPage('Admin','<div class="card"><div class="note">Loading…</div></div>');
@@ -571,18 +574,41 @@ async function toolSettings(){
 }
 function toolMemory(facts){
   openPage('Memory','<div class="card" id="memList"></div><div class="card" style="margin-top:12px;display:flex;gap:8px">'+
-    '<input id="memNew" placeholder="Mujhe yaad rakho: ..." style="flex:1;background:#0F1114;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:14px;outline:none">'+
+    '<input id="memNew" placeholder="Remember: ..." style="flex:1;background:#0F1114;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:14px;outline:none">'+
     '<button class="btn primary" id="memAdd" style="width:auto;padding:11px 14px">Save</button></div>');
   const paint=f=>{
-    $('#memList').innerHTML=f.length?f.map(x=>'<div class="mem"><p>'+esc(x.text)+'</p><button data-t="'+esc(x.text)+'">✕</button></div>').join(''):'<div class="note">Abhi kuch yaad nahi. Neeche se add karo.</div>';
+    $('#memList').innerHTML=f.length?f.map(x=>'<div class="mem"><p>'+esc(x.text)+'</p><button data-t="'+esc(x.text)+'">✕</button></div>').join(''):'<div class="note">Nothing saved yet. Add something below.</div>';
     $$('#memList button').forEach(b=>b.onclick=async()=>{const r=await api('mem',{op:'del',text:b.dataset.t});if(r.ok)paint(r.facts)});
   };
   paint(facts);
   $('#memAdd').onclick=async()=>{
     const t=$('#memNew').value.trim();if(!t)return;
     const r=await api('mem',{op:'add',text:t});
-    if(r.ok){$('#memNew').value='';paint(r.facts);toast('Yaad rakh liya')}
+    if(r.ok){$('#memNew').value='';paint(r.facts);toast('Saved to memory')}
   };
+}
+
+function initGoogle(){
+  if(!GOOGLE_CLIENT_ID)return;
+  if(window.google&&google.accounts){renderG();return}
+  const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.defer=true;
+  sc.onload=renderG;document.head.appendChild(sc);
+}
+function renderG(){
+  try{
+    google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:onGoogleCredential});
+    google.accounts.id.renderButton(document.getElementById('gbtn'),{theme:'filled_black',size:'large',shape:'pill',width:300,text:'continue_with'});
+  }catch(e){}
+}
+async function onGoogleCredential(resp){
+  if(!resp||!resp.credential)return;
+  const err=document.getElementById('aErr');
+  if(err)err.textContent='Signing in with Google…';
+  const r=await api('gauth',{idToken:resp.credential});
+  if(!r.ok){if(err)err.textContent=r.error||'Google sign-in failed';return}
+  LS.t=r.token;LS.u=r.user;
+  const pg=document.getElementById('page');if(pg)pg.classList.remove('on');
+  boot();
 }
 
 async function boot(){
@@ -591,7 +617,7 @@ async function boot(){
   if(!m.ok){showAuth();return}
   ME=m;LS.u=m.user;
   const name=(m.user.name||m.user.email||'').split('@')[0];
-  $('#greet').textContent='Namaste'+(name?', '+name:'')+' 👋';
+  $('#greet').textContent='Hello'+(name?', '+name:'')+' 👋';
   if(LS.cur&&LS.chats.find(c=>c.id===LS.cur))loadChat(LS.cur);
 }
 boot();
