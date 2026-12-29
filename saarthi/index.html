@@ -401,7 +401,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
 
 <script>
 const GOOGLE_CLIENT_ID='732841845225-opcue303e091ebc22rccdgsullbsotsd.apps.googleusercontent.com';
-const API='https://script.google.com/macros/s/AKfycbwf3nykWh3b788RYFLzbYTJ1-E0Th3BwsW8KU8KtGsMElkRWu8d4yvqvAye4rI12lw8/exec';
+const API='https://script.google.com/macros/s/AKfycbxygRdKyq1DVyAj-Jjdk2U7cjfsO-LEl45f2I6zbk_Z3Mr6XWmEVEF-HEkCjjzMPbcT/exec';
 const $=(s,r)=>(r||document).querySelector(s);
 const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const LS={
@@ -765,25 +765,28 @@ function toolBrowse(){
 
 function toolImage(){
   openPage('Image','<div class="card"><div class="field"><label>Prompt</label><textarea id="ip" rows="3" placeholder="e.g. A futuristic Indian city at sunrise, cinematic"></textarea></div>'+
-    '<button class="btn primary" id="iGo">Generate image</button><p class="note" style="margin:10px 0 0">Free model: one picture every 45 seconds. Takes 10–20 seconds.</p></div><div id="iOut"></div>');
+    '<button class="btn primary" id="iGo">Generate image</button><p class="note" style="margin:10px 0 0">Free model: one picture every 45 seconds. Connect Pollinations or Hugging Face in Connectors for more.</p></div><div id="iOut"></div>');
   let lastImg=0;
-  $('#iGo').onclick=()=>{
+  const busy=(b,on)=>{if(on){b.disabled=true;b.innerHTML='<span class="spin"></span> Painting…'}else{b.disabled=false;b.textContent='Generate image'}};
+  $('#iGo').onclick=async()=>{
     const p=$('#ip').value.trim();if(!p)return;
+    const b=$('#iGo'),box=$('#iOut');
+    busy(b,true);
+    box.innerHTML='<div class="card"><div class="note">Generating image…</div></div>';
+    const r=await api('img',{prompt:p},{timeout:70000});
+    if(r&&r.ok&&r.b64){box.innerHTML='<div class="card"><img class="genimg" src="data:'+esc(r.mime||'image/jpeg')+';base64,'+r.b64+'" alt=""></div>';busy(b,false);return}
+    if(r&&r.ok===false&&r.error&&r.error!=='no_key'){box.innerHTML='<div class="card note" style="color:var(--danger)">'+esc(r.error)+'</div>';busy(b,false);return}
     const wait=Math.max(0,45000-(Date.now()-lastImg));
-    if(wait>0){toast('The free model allows one picture every 45 seconds. Try again in '+Math.ceil(wait/1000)+'s.');return}
+    if(wait>0){busy(b,false);box.innerHTML='<div class="card note" style="color:var(--danger)">The free model allows one picture every 45 seconds. Try again in '+Math.ceil(wait/1000)+' seconds, or connect Pollinations in Connectors for more.</div>';return}
     lastImg=Date.now();
-    const b=$('#iGo');b.disabled=true;b.innerHTML='<span class="spin"></span> Painting…';
     const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(p)+'?width=768&height=1024&seed='+Math.floor(Math.random()*999999);
-    const box=$('#iOut');
     box.innerHTML='<div class="card"><div class="note">Generating image…</div><img class="genimg" id="gi" src="'+url+'" alt=""></div>';
     const img=$('#gi');
-    img.onload=()=>{b.disabled=false;b.textContent='Generate image';
-      if(img.naturalWidth<700||img.naturalHeight<900){lastImg=Date.now();
-        box.innerHTML='<div class="card note" style="color:var(--danger)">The free model is at its limit: one picture every 45 seconds. Wait a moment, then press again.</div>';return}
+    img.onload=()=>{busy(b,false);
+      if(img.naturalWidth<700||img.naturalHeight<900){lastImg=Date.now();box.innerHTML='<div class="card note" style="color:var(--danger)">The free model is at its limit: one picture every 45 seconds. Connect Pollinations in Connectors for more.</div>';return}
       const n=box.querySelector('.note');if(n)n.remove();};
-    img.onerror=()=>{b.disabled=false;b.textContent='Generate image';lastImg=Date.now();
-      box.innerHTML='<div class="card note" style="color:var(--danger)">The free model refused. It allows one picture every 45 seconds. Wait a moment, then press again.</div>'};
-    setTimeout(()=>{b.disabled=false;b.textContent='Generate image'},30000);
+    img.onerror=()=>{busy(b,false);lastImg=Date.now();box.innerHTML='<div class="card note" style="color:var(--danger)">The free model refused. It allows one picture every 45 seconds. Wait a moment, then press again.</div>'};
+    setTimeout(()=>{if(b.disabled)busy(b,false)},35000);
   };
 }
 </script>
@@ -1129,6 +1132,7 @@ const CAT=[
   ['AI','Hugging Face','https://huggingface.co/api/whoami-v2','token',''],
   ['AI','Replicate','https://api.replicate.com/v1/account','token',''],
   ['AI','OpenRouter','https://openrouter.ai/api/v1/models','token',''],
+  ['AI','Pollinations','https://image.pollinations.ai/prompt/test','token',''],
   ['AI','Together','https://api.together.xyz/v1/models','token',''],
   ['Utility','Open-Meteo weather','https://api.open-meteo.com/v1/forecast?latitude=23.25&longitude=77.41&current=temperature_2m','none',''],
   ['Utility','NewsAPI','https://newsapi.org/v2/top-headlines?country=in','token',''],
