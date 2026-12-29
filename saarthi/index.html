@@ -401,7 +401,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
 
 <script>
 const GOOGLE_CLIENT_ID='732841845225-opcue303e091ebc22rccdgsullbsotsd.apps.googleusercontent.com';
-const API='https://script.google.com/macros/s/AKfycbxygRdKyq1DVyAj-Jjdk2U7cjfsO-LEl45f2I6zbk_Z3Mr6XWmEVEF-HEkCjjzMPbcT/exec';
+const API='https://script.google.com/macros/s/AKfycbw_CauweYzCYSN42LB7b7kTcjHMo5oVibCTBRlysw8nGKjtLydhaGcCOR1mhpHXKCJd/exec';
 const $=(s,r)=>(r||document).querySelector(s);
 const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const LS={
@@ -1154,6 +1154,12 @@ function toolConnectors(){
   const groups=[...new Set(CAT.map(c=>c[0]))];
   openPage('Connectors',
     '<div class="h3" style="margin-top:0">Connected</div><div class="card" id="myConn"><div class="note">Loading...</div></div>'+
+    '<div class="h3">Cloudflare AI (free images)</div>'+
+    '<div class="card"><p class="note" style="margin:0 0 10px">Cloudflare gives about 230 small images a day free, no card. Paste the Account ID and an API token with Workers AI permission.</p>'+
+    '<div class="field"><label>Account ID</label><input id="cfAcct" placeholder="32 letters and numbers" autocomplete="off"></div>'+
+    '<div class="field"><label>API token</label><input id="cfTok" placeholder="Paste token" autocomplete="off"></div>'+
+    '<button class="btn primary" id="cfSave">Save and check</button>'+
+    '<p class="note" id="cfMsg" style="margin-top:10px">Not connected yet.</p></div>'+
     '<div class="h3">Tools in this app</div><div class="card">'+TOOLS.map(t=>trow(t[0],t[1],t[2],t[3],t[4])).join('')+'</div>'+
     '<div class="h3">Models</div><div class="card">'+MODELS.map(m=>trow(m[0],m[1],m[2],m[3])).join('')+'</div>'+
     '<p class="note" style="margin:-4px 2px 0">Also on the free key but not wired in yet: Whisper (speech to text), Orpheus (voice), Allam (Arabic).</p>'+
@@ -1236,6 +1242,21 @@ function toolConnectors(){
       if(r.ok){paint(r.items||[]);toast('Removed')}else toast(r.error||'Could not remove');
     });
   };
+  const cfMsg=$('#cfMsg');
+  if(cfMsg){
+    api('cf',{op:'status'}).then(r=>{
+      if(r&&r.connected){cfMsg.textContent='Connected. Account '+String(r.account||'').slice(0,8)+'... Images use Cloudflare first.';$('#cfAcct').value=r.account||''}
+    });
+    $('#cfSave').onclick=async()=>{
+      const b=$('#cfSave');b.disabled=true;b.innerHTML='<span class="spin"></span> Checking...';
+      const r=await api('cf',{op:'save',account:$('#cfAcct').value.trim(),apiKey:$('#cfTok').value.trim()},{timeout:45000});
+      b.disabled=false;b.textContent='Save and check';
+      if(r&&r.ok){cfMsg.textContent='Connected. Images use Cloudflare first.';cfMsg.style.color='';$('#cfTok').value='';toolConnectors();return}
+      const m=(r&&r.error)||'Could not save.';
+      cfMsg.textContent=/40[0134]|refused|Authentication/i.test(m)?'Cloudflare refused those details. Check the Account ID and that the token has Workers AI permission.':m;
+      cfMsg.style.color='var(--danger)';
+    };
+  }
   api('conn',{op:'list'}).then(r=>paint((r&&r.items)||[]));
 
   /* search */
