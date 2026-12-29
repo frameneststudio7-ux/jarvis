@@ -140,7 +140,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
 /* drawer */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;opacity:0;pointer-events:none;transition:opacity .18s}
 .scrim.on{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;left:0;bottom:0;width:286px;max-width:85vw;background:#101215;border-right:1px solid var(--line);
+.drawer{position:fixed;top:0;left:0;bottom:0;width:286px;max-width:85vw;background:var(--bg);border-right:1px solid var(--line);
   z-index:31;transform:translateX(-102%);transition:transform .2s ease;display:flex;flex-direction:column;
   padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
 .drawer.on{transform:none}
@@ -157,7 +157,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
 .dfoot{border-top:1px solid var(--line);padding-top:6px}
 
 /* sheets */
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:32;background:#131518;border-top-left-radius:20px;
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:32;background:var(--surface);border-top-left-radius:20px;
   border-top-right-radius:20px;border:1px solid var(--line);transform:translateY(103%);transition:transform .22s ease;
   padding:6px 12px calc(14px + env(safe-area-inset-bottom));max-height:82vh;overflow-y:auto}
 .sheet.on{transform:none}
@@ -177,7 +177,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
 .chev{color:var(--faint);font-size:19px;line-height:1;flex:none}
 .switch{position:relative;width:44px;height:26px;flex:none}
 .switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-.switch span{position:absolute;inset:0;border-radius:99px;background:#33373E;transition:background .16s}
+.switch span{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:background .16s}
 .switch span:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
   background:#fff;transition:transform .16s}
 .switch input:checked + span{background:var(--accent)}
@@ -198,7 +198,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
 .field{margin-bottom:12px}
 .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
-.field input,.field textarea,.field select{width:100%;background:#0F1114;border:1px solid var(--line);
+.field input,.field textarea,.field select{width:100%;background:var(--bg);border:1px solid var(--line);
   border-radius:11px;padding:12px;font-size:15px;outline:none}
 .field textarea{resize:vertical}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:11px;padding:12px 16px;
@@ -238,7 +238,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
 #gbtnWrap{display:flex;justify-content:center;min-height:40px}
 .orsep{display:flex;align-items:center;gap:12px;color:var(--faint);font-size:12px;margin:16px 0}
 .orsep:before,.orsep:after{content:"";flex:1;height:1px;background:var(--line)}
-.afield{width:100%;background:#0F1114;border:1px solid var(--line);border-radius:11px;padding:12px 13px;
+.afield{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:12px 13px;
   font-size:15px;outline:none;margin-bottom:10px;text-align:left}
 .terms{color:var(--faint);font-size:11.5px;line-height:1.5;margin:16px 0 0}
 
@@ -816,7 +816,7 @@ function toolVideo(){
   $('#vGo').onclick=renderVideo;
 }
 function paintLines(){
-  $('#lines').innerHTML=scenes.map((s,i)=>'<div style="display:flex;gap:8px;margin-bottom:8px"><textarea data-i="'+i+'" rows="2" style="flex:1;background:#0F1114;border:1px solid var(--line);border-radius:9px;padding:9px;font-size:14px">'+esc(s.text)+'</textarea><button data-del="'+i+'" style="color:var(--danger);font-size:15px">✕</button></div>').join('');
+  $('#lines').innerHTML=scenes.map((s,i)=>'<div style="display:flex;gap:8px;margin-bottom:8px"><textarea data-i="'+i+'" rows="2" style="flex:1;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px;font-size:14px">'+esc(s.text)+'</textarea><button data-del="'+i+'" style="color:var(--danger);font-size:15px">✕</button></div>').join('');
   $$('#lines textarea').forEach(t=>t.oninput=e=>{scenes[+e.target.dataset.i].text=e.target.value});
   $$('#lines button').forEach(b=>b.onclick=e=>{scenes.splice(+e.target.dataset.del,1);paintLines()});
 }
@@ -899,7 +899,7 @@ function toolConnect(){
       '<div class="field"><label>Message</label><textarea id="mBody" rows="4"></textarea></div>'+
       '<button class="btn" id="mReview">Review before sending</button>'+
       '<div id="mConfirm" class="hide" style="margin-top:12px"><p class="note" style="margin:0 0 8px">Ye bilkul yehi email jayegi:</p>'+
-      '<div id="mPrev" style="background:#0F1114;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:13.4px;white-space:pre-wrap"></div>'+
+      '<div id="mPrev" style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:13.4px;white-space:pre-wrap"></div>'+
       '<button class="btn primary" id="mSend" style="margin-top:10px">Send now</button></div></div>':'')+
     '<p class="note" style="margin-top:12px">Email sends from the owner account only. Other connectors need Google verification.</p>');
   if(owner){
@@ -953,7 +953,7 @@ async function toolSettings(){
 }
 function toolMemory(facts){
   openPage('Memory','<div class="card" id="memList"></div><div class="card" style="margin-top:12px;display:flex;gap:8px">'+
-    '<input id="memNew" placeholder="Remember: ..." style="flex:1;background:#0F1114;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:14px;outline:none">'+
+    '<input id="memNew" placeholder="Remember: ..." style="flex:1;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:14px;outline:none">'+
     '<button class="btn primary" id="memAdd" style="width:auto;padding:11px 14px">Save</button></div>');
   const paint=f=>{
     $('#memList').innerHTML=f.length?f.map(x=>'<div class="mem"><p>'+esc(x.text)+'</p><button data-t="'+esc(x.text)+'">✕</button></div>').join(''):'<div class="note">Nothing saved yet. Add something below.</div>';
