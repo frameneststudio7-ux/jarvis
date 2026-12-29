@@ -646,6 +646,37 @@ async function send(text){
   text=(text||'').trim();if(busy)return;
   const img=ATT.find(a=>a.data);
   if(!text&&!img)return;
+  const wantsImg=!img&&/(image|photo|picture|tasveer|chitra|तस्वीर|चित्र)/i.test(text)&&/(banao|bana|banado|create|generate|make|draw|बनाओ|बना)/i.test(text);
+  const wantsVid=!img&&/(video|reel|clip|वीडियो)/i.test(text)&&/(banao|bana|banado|create|generate|make|बनाओ|बना)/i.test(text);
+  if(wantsVid){
+    const line=text.replace(/^.*?(video|reel|clip|वीडियो)\s*/i,'').replace(/^(banao|bana do|bana|banado|create|generate|make)\s*/i,'').trim()||text;
+    busy=true;paintMsg('me',text);saveMsg('me',text);
+    scenes=[{text:line}];
+    paintMsg('ai','Opened the video screen with your line ready. Press Render video there.');
+    saveMsg('ai','Opened the video screen with your line ready.');
+    busy=false;
+    openTool('video');
+    return;
+  }
+  if(wantsImg){
+    const prompt=text.replace(/^.*?(image|photo|picture|tasveer|chitra|तस्वीर|चित्र)\s*/i,'').replace(/^(banao|bana do|bana|banado|create|generate|make|draw)\s*/i,'').trim()||text;
+    busy=true;$('#empty').classList.add('hide');$('#thread').classList.remove('hide');
+    paintMsg('me',text);saveMsg('me',text);
+    const trow=typingRow();
+    const r=await api('img',{prompt:prompt},{timeout:70000});
+    if(trow&&trow.remove)trow.remove();
+    if(r&&r.ok&&r.b64){
+      const who=/cloudflare/i.test(r.provider||'')?'Cloudflare':(/pollinations/i.test(r.provider||'')?'Pollinations':'the free model');
+      paintMsg('ai','Picture from '+who+'.');
+      const last=$('#thread').lastElementChild;
+      if(last){const im=document.createElement('img');im.src='data:'+(r.mime||'image/jpeg')+';base64,'+r.b64;im.style.cssText='max-width:230px;border-radius:12px;margin-top:8px;display:block';last.appendChild(im)}
+      saveMsg('ai','Picture from '+who+'.');
+    }else{
+      const msg=(r&&r.error&&r.error!=='no_key')?r.error:'The image model is busy. Try again in a minute.';
+      paintMsg('ai',msg);saveMsg('ai',msg);
+    }
+    busy=false;$('#btnSend').disabled=false;return;
+  }
   const shown=text||'What is in this photo?';
   busy=true;$('#btnSend').disabled=true;
   $('#empty').classList.add('hide');$('#thread').classList.remove('hide');
