@@ -335,7 +335,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
   </div>
   <div class="mrow"><span class="lbl"><b>GPT-OSS 120B</b><span>Default. Best answers on the free plan.</span></span><span class="tick">✓</span></div>
   <div class="mrow"><span class="lbl"><b>GPT-OSS 20B</b><span>Used automatically when the main model is busy.</span></span></div>
-  <p class="note" style="margin:14px 2px 4px">Saarthi runs on free models. It switches to the small one on its own when the big one is at capacity.</p>
+  <p class="note" style="margin:14px 2px 4px">Saarthi runs on free models. It switches to the small one on its own when the big one is at capacity. Photos are read by Qwen 3.8 27B, and the chip above shows whichever model actually answered your last message.</p>
 </div>
 
 <div class="page" id="page">
@@ -565,6 +565,7 @@ async function send(text){
     return;
   }
   paintMsg('ai',r.reply,r.sources);saveMsg('ai',r.reply,r.sources);
+  if(r.model){const mc=$('#modelChip');const nm=/qwen/i.test(r.model)?'Qwen Vision':(/20b/i.test(r.model)?'OSS 20B':'OSS 120B');if(mc&&mc.firstChild)mc.firstChild.nodeValue=nm+' ';}
   if(r.usage)ME.usage=r.usage;
   if(voiceOn)speak(r.reply);
 }
