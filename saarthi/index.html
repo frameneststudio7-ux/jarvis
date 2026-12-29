@@ -68,6 +68,8 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
 .crow.wrap{align-items:flex-start}
 .crow .note{grid-column:1/-1}
 .crow.wrap .g span{white-space:normal;line-height:1.45;overflow:visible}
+.cacts{display:flex;gap:6px;flex:none;margin-left:auto;align-items:center}
+.cacts .cbtn{width:auto;height:auto;border-radius:9px;padding:7px 10px;font-size:12.4px;font-weight:550;white-space:nowrap;display:inline-block}
 .bubble .h{margin:12px 0 6px;font-size:15.2px}
 .bubble p{margin:0 0 9px}
 .bubble p:last-child{margin-bottom:0}
@@ -1129,8 +1131,8 @@ const CAT=[
 function connCard(it){
   const host=(it.url||'').replace(/^https?:\/\//,'').split('/')[0];
   return '<div class="crow">'+gl('plug')+'<div class="g"><b>'+esc(it.name)+'</b><span>'+esc(host)+(it.hasKey?' - key saved':'')+'</span></div>'+
-    '<button class="cbtn cbtnk" style="width:auto;height:auto;border-radius:9px;padding:7px 12px;font-size:12.5px;font-weight:550;flex:none;white-space:nowrap;display:inline-block" data-test="'+esc(it.id)+'">Test</button>'+
-    '<button class="cbtn cbtnk warn" style="width:auto;height:auto;border-radius:9px;padding:7px 12px;font-size:12.5px;font-weight:550;flex:none;white-space:nowrap;display:inline-block" data-del="'+esc(it.id)+'">Remove</button></div>';
+    '<div class="cacts"><button class="cbtn cbtnk" data-test="'+esc(it.id)+'">Test</button>'+
+    '<button class="cbtn cbtnk warn" data-del="'+esc(it.id)+'">Remove</button></div></div>';
 }
 function toolConnectors(){
   const u=ME.user||{}, owner=!!u.owner;
