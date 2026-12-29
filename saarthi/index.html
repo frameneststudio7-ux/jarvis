@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070A16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Saarthi — your own AI</title>
+<style>
+:root{
+  --bg:#070A16; --bg2:#0B1024; --card:rgba(255,255,255,.045); --card2:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.09); --ink:#EEF1FF; --dim:#98A2C6; --violet:#7C5CFF; --cyan:#22D3EE;
+  --amber:#FFB86B; --green:#34D399; --red:#FB7185;
+  --grad:linear-gradient(135deg,#7C5CFF 0%,#4C8DFF 45%,#22D3EE 100%);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:
+    radial-gradient(900px 600px at 12% -8%, rgba(124,92,255,.32), transparent 60%),
+    radial-gradient(700px 520px at 92% 4%, rgba(34,211,238,.18), transparent 62%),
+    radial-gradient(600px 500px at 50% 108%, rgba(255,184,107,.10), transparent 60%),
+    var(--bg);
+  color:var(--ink); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  overflow-x:hidden;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+a{color:#9DB8FF;text-decoration:none}
+.hide{display:none!important}
+
+/* ---------- splash / loader ---------- */
+#splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:var(--bg);z-index:99;transition:opacity .45s ease}
+.orb{position:relative;width:104px;height:104px;border-radius:50%;
+  background:conic-gradient(from 0deg,#7C5CFF,#22D3EE,#FFB86B,#7C5CFF);
+  filter:blur(.3px); animation:spin 5s linear infinite; box-shadow:0 0 60px rgba(124,92,255,.55)}
+.orb:after{content:"";position:absolute;inset:11px;border-radius:50%;background:#080C1A}
+.orb.small{width:56px;height:56px}
+.orb.small:after{inset:7px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ring{position:absolute;border:1px solid rgba(124,92,255,.5);border-radius:50%;inset:-16px;animation:pulse 2.4s ease-out infinite}
+.ring:nth-child(2){animation-delay:.8s}
+.ring:nth-child(3){animation-delay:1.6s}
+@keyframes pulse{0%{transform:scale(.75);opacity:.9}100%{transform:scale(1.45);opacity:0}}
+.brandmark{display:flex;align-items:center;gap:12px}
+.wordmark{font-weight:700;letter-spacing:-.02em;font-size:22px}
+.wordmark span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+#splash .tiny{color:var(--dim);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+
+/* ---------- views ---------- */
+.view{min-height:100dvh;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:520px;margin:0 auto;padding:22px 18px 96px}
+
+/* ---------- landing ---------- */
+#view-landing .hero{padding:46px 0 10px;text-align:center}
+#view-landing h1{font-size:34px;line-height:1.12;margin:20px 0 10px;letter-spacing:-.03em}
+#view-landing h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+#view-landing p.lead{color:var(--dim);margin:0 auto;max-width:420px;font-size:15.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:22px 0 4px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-size:12.5px;color:#C9D2F2}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:14px;padding:14px 20px;font-weight:600;font-size:15px;width:100%;transition:transform .12s ease,filter .2s}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:var(--grad);color:#080B16;box-shadow:0 12px 30px rgba(92,110,255,.35)}
+.btn.ghost{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.btn.amber{background:linear-gradient(135deg,#FFB86B,#FF8A5B);color:#221004}
+.btn[disabled]{opacity:.55;filter:saturate(.6)}
+.note{color:var(--dim);font-size:12.5px;text-align:center;margin-top:12px}
+.feature{display:flex;gap:13px;align-items:flex-start;padding:14px;border:1px solid var(--line);background:var(--card);border-radius:16px;margin-top:10px}
+.feature .ico{width:34px;height:34px;border-radius:11px;background:var(--card2);display:grid;place-items:center;font-size:16px;flex:none}
+.feature b{display:block;font-size:14px;margin-bottom:2px}
+.feature span{color:var(--dim);font-size:12.8px}
+
+/* ---------- auth ---------- */
+.card{border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));border-radius:20px;padding:18px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12.5px;color:var(--dim);margin-bottom:6px}
+.field input,.field textarea,.field select{width:100%;background:rgba(8,12,26,.7);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:15px;outline:none}
+.field input:focus,.field textarea:focus{border-color:rgba(124,92,255,.75);box-shadow:0 0 0 3px rgba(124,92,255,.15)}
+.tabs{display:flex;gap:6px;background:rgba(8,12,26,.6);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px}
+.tabs button{flex:1;padding:9px;border-radius:9px;font-size:13.5px;color:var(--dim)}
+.tabs button.on{background:var(--card2);color:var(--ink)}
+.err{color:var(--red);font-size:13px;margin:6px 0 0}
+
+/* ---------- app shell ---------- */
+#app{display:none;flex-direction:column;min-height:100dvh}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:11px;padding:13px 16px;background:rgba(7,10,22,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topbar .who{flex:1;min-width:0}
+.topbar .who b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .who span{font-size:11.5px;color:var(--dim)}
+.ring-usage{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;color:var(--dim);background:conic-gradient(var(--violet) 0deg,var(--violet) var(--deg,0deg),rgba(255,255,255,.08) var(--deg,0deg));position:relative;flex:none}
+.ring-usage i{position:absolute;inset:4px;border-radius:50%;background:#0A0E1E;display:grid;place-items:center;font-style:normal;font-size:10.5px;color:#C9D2F2}
+main{flex:1;overflow:hidden}
+.pg{display:none;height:calc(100dvh - 62px - 66px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.pg.on{display:block}
+.pg-inner{padding:16px 16px 26px;max-width:560px;margin:0 auto}
+nav.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:rgba(9,12,26,.92);backdrop-filter:blur(16px);border-top:1px solid var(--line);z-index:30}
+nav.tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#7C86A8;padding:4px 10px;border-radius:12px}
+nav.tabbar button.on{color:#E7ECFF}
+nav.tabbar button.on .ti{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ti{font-size:18px;line-height:1}
+
+/* sub page (opens over, with back) */
+.subpage{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;flex-direction:column;animation:slideIn .22s ease}
+.subpage.on{display:flex}
+@keyframes slideIn{from{transform:translateX(14px);opacity:.4}to{transform:none;opacity:1}}
+.subhead{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(7,10,22,.92);backdrop-filter:blur(12px)}
+.subhead b{font-size:15.5px}
+.subbody{flex:1;overflow-y:auto;padding:16px 16px 40px}
+.back{width:34px;height:34px;border-radius:11px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:16px}
+
+/* ---------- chat ---------- */
+.msgs{display:flex;flex-direction:column;gap:12px;padding-bottom:12px}
+.msg{max-width:88%;padding:12px 14px;border-radius:16px;font-size:14.6px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:linear-gradient(135deg,rgba(124,92,255,.95),rgba(76,141,255,.9));color:#0A0D1A;border-bottom-right-radius:6px;font-weight:500}
+.msg.ai{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.msg.ai a{color:#9DB8FF}
+.msg .src{margin-top:9px;padding-top:9px;border-top:1px dashed rgba(255,255,255,.12);font-size:12.3px;color:var(--dim);display:flex;flex-direction:column;gap:5px}
+.msg .src b{color:#C9D2F2;font-weight:600}
+.typing{display:inline-flex;gap:5px;align-items:center;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);align-self:flex-start}
+.typing i{width:7px;height:7px;border-radius:50%;background:#8E9BC7;animation:bounce 1.1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+.composer{position:fixed;left:0;right:0;bottom:66px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(7,10,22,0),rgba(7,10,22,.96) 40%);z-index:25}
+.composer .row{display:flex;gap:8px;align-items:flex-end;background:rgba(16,21,40,.96);border:1px solid var(--line);border-radius:18px;padding:8px}
+.composer textarea{flex:1;background:none;border:0;outline:none;resize:none;max-height:110px;padding:8px 6px;font-size:15px;line-height:1.35}
+.iconbtn{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--card2);border:1px solid var(--line);font-size:17px;flex:none}
+.iconbtn.send{background:var(--grad);color:#080B16;border:0}
+.iconbtn.mic.on{background:linear-gradient(135deg,#FB7185,#FF8A5B);color:#20060C;animation:micPulse 1.4s infinite}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(251,113,133,.5)}50%{box-shadow:0 0 0 12px rgba(251,113,133,0)}}
+.suggest{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.suggest button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 12px;font-size:12.5px;color:#C9D2F2}
+
+/* ---------- generic lists ---------- */
+.rowline{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.rowline:last-child{border-bottom:0}
+.rowline .grow{flex:1;min-width:0}
+.rowline b{font-size:14px;display:block}
+.rowline span{font-size:12.5px;color:var(--dim);display:block;margin-top:2px}
+.pill{font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+.pill.ok{color:#8EF0C8;border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.1)}
+.pill.soon{color:#FFD9A8;border-color:rgba(255,184,107,.35);background:rgba(255,184,107,.09)}
+.bar{height:7px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;background:var(--grad);border-radius:999px;transition:width .4s}
+h3.sec{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:#7C86A8;margin:24px 0 8px}
+.tile{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.tile .card{padding:15px;border-radius:17px;display:flex;flex-direction:column;gap:6px;min-height:104px}
+.tile .card b{font-size:14.5px}
+.tile .card span{font-size:12.3px;color:var(--dim)}
+.tile .card .emoji{font-size:20px}
+.memitem{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+.memitem p{margin:0;flex:1;font-size:13.6px;color:#D6DCF5}
+.memitem button{color:var(--red);font-size:12px}
+.empty{color:var(--dim);font-size:13.5px;text-align:center;padding:26px 10px}
+.genimg{width:100%;border-radius:16px;border:1px solid var(--line);display:block;margin-top:12px;background:#0A0E1E}
+.studio-line{display:flex;gap:9px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:9px}
+.studio-line textarea{flex:1;background:none;border:0;outline:none;resize:vertical;min-height:44px;font-size:14px}
+.studio-line button{color:var(--red);font-size:16px;padding:2px 4px}
+#recPreview{width:100%;border-radius:16px;margin-top:12px;background:#000}
+.foot{padding:26px 0 8px;text-align:center;color:#5D6788;font-size:11.5px;line-height:1.7}
+.spinner{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;animation:spin .8s linear infinite;display:inline-block;vertical-align:-3px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:88px;background:rgba(20,26,48,.97);border:1px solid var(--line);color:#E7ECFF;padding:11px 16px;border-radius:13px;font-size:13.3px;z-index:80;max-width:88%;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5);animation:toastIn .2s ease}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="orb"><div class="ring"></div><div class="ring"></div><div class="ring"></div></div>
+  <div class="brandmark"><div class="wordmark">Saar<span>thi</span></div></div>
+  <div class="tiny">loading your assistant</div>
+</div>
+
+<!-- ================= LANDING ================= -->
+<div class="view" id="view-landing">
+  <div class="wrap">
+    <div class="hero">
+      <div class="brandmark" style="justify-content:center">
+        <div class="orb small" style="width:44px;height:44px"></div>
+        <div class="wordmark" style="font-size:26px">Saar<span>thi</span></div>
+      </div>
+      <h1>Ek assistant jo <em>aapke saath</em> chalega</h1>
+      <p class="lead">Chat, awaaz, research with sources, images aur video — sab ek app mein. Aapki bhasha mein, aapki memory ke saath.</p>
+      <div class="chips">
+        <div class="chip">🗣 Aapki bhasha</div>
+        <div class="chip">🧠 Yaad rakhta hai</div>
+        <div class="chip">🔗 Sources ke saath</div>
+        <div class="chip">🎬 Video studio</div>
+        <div class="chip">🖼 Image</div>
+      </div>
+    </div>
+
+    <div class="feature"><div class="ico">💬</div><div><b>Chat + voice</b><span>Type karo ya bolo. Jawab usi bhasha mein, jisme aap likhte ho.</span></div></div>
+    <div class="feature"><div class="ico">🔎</div><div><b>Research with links</b><span>Web se taaza jawab, har claim ke saath link.</span></div></div>
+    <div class="feature"><div class="ico">🎬</div><div><b>Create</b><span>Image banao, ya lines + awaaz + captions se video render karo.</span></div></div>
+    <div class="feature"><div class="ico">🧠</div><div><b>Memory</b><span>Aapke baare mein jo batao, wahi yaad rehta hai — agli baar bhi.</span></div></div>
+
+    <div style="margin-top:22px">
+      <button class="btn primary" id="goAuth">Shuru karo — free</button>
+      <div class="note">Free beta · 40 messages a day · no card</div>
+    </div>
+    <div class="foot">Saarthi beta v1 · made in India<br>Free plan abhi, paid plans baad mein</div>
+  </div>
+</div>
+
+<!-- ================= AUTH ================= -->
+<div class="view hide" id="view-auth">
+  <div class="wrap">
+    <div class="subhead" style="border:0;padding:0 0 18px;background:none">
+      <button class="back" id="authBack">←</button>
+      <div class="brandmark"><div class="wordmark" style="font-size:19px">Saar<span>thi</span></div></div>
+    </div>
+    <div class="tabs">
+      <button id="tabSignup" class="on">New account</button>
+      <button id="tabLogin">Sign in</button>
+    </div>
+    <div class="card">
+      <div class="field" id="nameField"><label>Naam</label><input id="inName" placeholder="Aapka naam" autocomplete="name"></div>
+      <div class="field"><label>Email</label><input id="inEmail" type="email" inputmode="email" placeholder="you@example.com" autocomplete="email"></div>
+      <div class="field"><label>Passcode (min 6)</label><input id="inPass" type="password" placeholder="••••••" autocomplete="current-password"></div>
+      <p class="err" id="authErr"></p>
+      <button class="btn primary" id="authGo" style="margin-top:6px">Create account</button>
+      <div class="note" id="authNote">Google sign-in is coming — Google ne app verification maanga hai.</div>
+    </div>
+    <div class="foot">Aapka data aapke account ke andar rehta hai.</div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app">
+  <div class="topbar">
+    <div class="ring-usage" id="usageRing"><i id="usageTxt">0</i></div>
+    <div class="who"><b id="whoName">Saarthi</b><span id="whoSub">free plan</span></div>
+    <button class="iconbtn" id="btnRefresh" title="Refresh">⟳</button>
+  </div>
+
+  <main>
+    <!-- CHAT -->
+    <section class="pg on" id="pg-chat">
+      <div class="pg-inner">
+        <div class="suggest" id="suggest">
+          <button data-q="Aaj ka mausam Bhopal mein?">Mausam</button>
+          <button data-q="Explain GST in simple Hindi">GST simple mein</button>
+          <button data-q="Latest news about Indian startups, with links">Startup news</button>
+        </div>
+        <div class="msgs" id="msgs"></div>
+      </div>
+    </section>
+
+    <!-- RESEARCH -->
+    <section class="pg" id="pg-research">
+      <div class="pg-inner">
+        <h3 class="sec">Research</h3>
+        <div class="card">
+          <div class="field"><label>Kya dhoondhna hai?</label><textarea id="rq" rows="3" placeholder="e.g. Best free video editing tools for Android in 2027"></textarea></div>
+          <button class="btn primary" id="rGo">Search with sources</button>
+          <div class="note">Har jawab ke saath links aayenge.</div>
+        </div>
+        <div id="rOut" style="margin-top:16px"></div>
+      </div>
+    </section>
+
+    <!-- CREATE -->
+    <section class="pg" id="pg-create">
+      <div class="pg-inner">
+        <h3 class="sec">Create</h3>
+        <div class="tile">
+          <div class="card" id="tileImage"><div class="emoji">🖼</div><b>Image</b><span>Prompt likho, image banao</span></div>
+          <div class="card" id="tileVideo"><div class="emoji">🎬</div><b>Video</b><span>Lines + awaaz + captions</span></div>
+        </div>
+        <div id="imgBox" class="hide" style="margin-top:16px">
+          <div class="card">
+            <div class="field"><label>Image prompt</label><textarea id="imgPrompt" rows="2" placeholder="e.g. A futuristic Indian city at sunrise, cinematic"></textarea></div>
+            <button class="btn primary" id="imgGo">Generate image</button>
+            <div class="note">Free image model (Pollinations). 10–20 second lagta hai.</div>
+          </div>
+          <div id="imgOut"></div>
+        </div>
+        <div id="vidBox" class="hide" style="margin-top:16px">
+          <div class="card">
+            <div class="field"><label>Lines (har line ek scene)</label><div id="lines"></div>
+              <button class="btn ghost" id="addLine" style="padding:10px;font-size:13.5px">+ Add line</button></div>
+            <div class="field"><label>Awaaz</label>
+              <select id="voiceLang">
+                <option value="hi">Hindi (female)</option>
+                <option value="en">English</option>
+                <option value="en-IN">English (India)</option>
+                <option value="mr">Marathi</option>
+                <option value="ta">Tamil</option>
+                <option value="te">Telugu</option>
+                <option value="bn">Bengali</option>
+              </select>
+            </div>
+            <button class="btn primary" id="renderGo">Render video</button>
+            <div class="note">720×1280 vertical · voice + captions · webm download</div>
+          </div>
+          <div id="vidOut"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONNECT -->
+    <section class="pg" id="pg-connect">
+      <div class="pg-inner">
+        <h3 class="sec">Connectors</h3>
+        <div class="card" id="connList"></div>
+        <div class="note" style="text-align:left;margin-top:14px">Har connector alag se judta hai. Google/Gmail ke liye Google ki app verification chahiye — tab tak sirf owner account par chalta hai.</div>
+      </div>
+    </section>
+
+    <!-- ME -->
+    <section class="pg" id="pg-me">
+      <div class="pg-inner">
+        <h3 class="sec">Aapka plan</h3>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <b id="planName">Free beta</b><span id="planCount" style="color:var(--dim);font-size:12.5px">0 / 40</span>
+          </div>
+          <div class="bar"><i id="planBar" style="width:0%"></i></div>
+          <div class="note" style="text-align:left">Roz reset hota hai. Paid plans coming — beta mein sab free.</div>
+        </div>
+
+        <h3 class="sec">Memory</h3>
+        <div class="card">
+          <div id="memList"></div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <input id="memNew" placeholder="Mujhe yaad rakho: ..." style="flex:1;background:rgba(8,12,26,.7);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px;outline:none">
+            <button class="btn ghost" id="memAdd" style="width:auto;padding:11px 15px">Save</button>
+          </div>
+        </div>
+
+        <h3 class="sec">Account</h3>
+        <div class="card">
+          <div class="rowline"><div class="grow"><b id="acctEmail">—</b><span id="acctSince">—</span></div></div>
+          <div class="rowline" id="adminRow" style="display:none"><div class="grow"><b>Admin</b><span>Users, usage, errors</span></div><button class="btn ghost" id="adminGo" style="width:auto;padding:8px 13px;font-size:13px">Open</button></div>
+          <div class="rowline"><div class="grow"><b>Clear chat history</b><span>Memory facts rehte hain</span></div><button class="btn ghost" id="clearChat" style="width:auto;padding:8px 13px;font-size:13px">Clear</button></div>
+          <div class="rowline"><div class="grow"><b>Sign out</b><span>Is device se</span></div><button class="btn ghost" id="signOut" style="width:auto;padding:8px 13px;font-size:13px">Sign out</button></div>
+        </div>
+        <div class="foot">Saarthi beta v1 · model: gpt-oss via Groq free tier<br>Free tiers ke limits hain — app batata hai jab limit aati hai.</div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-pg="chat" class="on"><span class="ti">💬</span>Chat</button>
+    <button data-pg="research"><span class="ti">🔎</span>Research</button>
+    <button data-pg="create"><span class="ti">✨</span>Create</button>
+    <button data-pg="connect"><span class="ti">🔗</span>Connect</button>
+    <button data-pg="me"><span class="ti">👤</span>Me</button>
+  </nav>
+</div>
+
+<!-- ================= ADMIN SUBPAGE ================= -->
+<div class="subpage" id="adminPage">
+  <div class="subhead"><button class="back" id="adminBack">←</button><b>Admin</b></div>
+  <div class="subbody" id="adminBody"></div>
+</div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbwf3nykWh3b788RYFLzbYTJ1-E0Th3BwsW8KU8KtGsMElkRWu8d4yvqvAye4rI12lw8/exec';
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const store = {
+  get token() { return localStorage.getItem('saarthi.token') || ''; },
+  set token(v) { v ? localStorage.setItem('saarthi.token', v) : localStorage.removeItem('saarthi.token'); },
+  get user() { try { return JSON.parse(localStorage.getItem('saarthi.user') || 'null'); } catch (e) { return null; } },
+  set user(v) { localStorage.setItem('saarthi.user', JSON.stringify(v)); }
+};
+let ME = { usage: { used: 0, limit: 40 }, user: null, caps: {} };
+
+function toast(msg, ms) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; }, ms || 2600);
+  setTimeout(() => t.remove(), (ms || 2600) + 350);
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function md(s) {
+  let h = esc(s);
+  h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  h = h.replace(/(^|\s)(https?:\/\/[^\s<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  h = h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  return h;
+}
+
+async function api(action, params, opts) {
+  const p = Object.assign({}, params || {});
+  if (store.token && !p.token) p.token = store.token;
+  const url = API + '?a=' + encodeURIComponent(action) + '&p=' + encodeURIComponent(JSON.stringify(p));
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), (opts && opts.timeout) || 75000);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+    const j = await r.json();
+    if (j && j.error === 'session_expired') { store.token = ''; showAuth(); }
+    return j;
+  } catch (e) {
+    return { ok: false, error: (e && e.name === 'AbortError') ? 'Timeout — dobara try karo.' : 'Network problem.' };
+  } finally { clearTimeout(timer); }
+}
+
+/* ---------------- boot ---------------- */
+setTimeout(() => {
+  const sp = $('#splash'); sp.style.opacity = '0'; setTimeout(() => sp.remove(), 450);
+  if (store.token) bootApp(); else showLanding();
+}, 1250);
+
+function showLanding() { $('#view-landing').classList.remove('hide'); $('#view-auth').classList.add('hide'); $('#app').style.display = 'none'; }
+function showAuth() {
+  $('#view-landing').classList.add('hide'); $('#view-auth').classList.remove('hide'); $('#app').style.display = 'none';
+}
+$('#goAuth').onclick = showAuth;
+$('#authBack').onclick = showLanding;
+
+let authMode = 'signup';
+$('#tabSignup').onclick = () => setAuthMode('signup');
+$('#tabLogin').onclick = () => setAuthMode('login');
+function setAuthMode(m) {
+  authMode = m;
+  $('#tabSignup').classList.toggle('on', m === 'signup');
+  $('#tabLogin').classList.toggle('on', m === 'login');
+  $('#nameField').classList.toggle('hide', m === 'login');
+  $('#authGo').textContent = m === 'signup' ? 'Create account' : 'Sign in';
+  $('#authErr').textContent = '';
+}
+$('#authGo').onclick = async () => {
+  const email = $('#inEmail').value.trim(), pass = $('#inPass').value, name = $('#inName').value.trim();
+  if (!email || !pass) { $('#authErr').textContent = 'Email aur passcode dono chahiye.'; return; }
+  const btn = $('#authGo'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Please wait';
+  const r = await api(authMode, { email, pass, name });
+  btn.disabled = false; btn.textContent = authMode === 'signup' ? 'Create account' : 'Sign in';
+  if (!r.ok) { $('#authErr').textContent = r.error || 'Kuch galat hua.'; return; }
+  store.token = r.token; store.user = r.user;
+  bootApp();
+};
+
+async function bootApp() {
+  $('#view-landing').classList.add('hide'); $('#view-auth').classList.add('hide'); $('#app').style.display = 'flex';
+  const m = await api('me');
+  if (!m.ok) { showAuth(); return; }
+  ME = m;
+  store.user = m.user;
+  $('#whoName').textContent = (m.user.name || m.user.email || '').split('@')[0];
+  $('#whoSub').textContent = m.user.owner ? 'owner · beta' : 'free plan';
+  $('#acctEmail').textContent = m.user.email;
+  $('#acctSince').textContent = 'plan: ' + (m.user.plan || 'free');
+  $('#adminRow').style.display = m.user.owner ? 'flex' : 'none';
+  paintUsage(m.usage);
+  paintMem(m.facts || []);
+  paintConnectors();
+  loadHistory();
+}
+
+function paintUsage(u) {
+  const pct = Math.min(100, Math.round((u.used / Math.max(1, u.limit)) * 100));
+  $('#planBar').style.width = pct + '%';
+  $('#planCount').textContent = u.used + ' / ' + u.limit + ' today';
+  $('#usageTxt').textContent = u.used + '/' + u.limit;
+  $('#usageRing').style.setProperty('--deg', (pct * 3.6) + 'deg');
+}
+function bumpLocal() {
+  ME.usage.used = Math.min(ME.usage.limit, (ME.usage.used || 0) + 1);
+  paintUsage(ME.usage);
+}
+
+/* ---------------- nav ---------------- */
+$$('nav.tabbar button').forEach(b => b.onclick = () => {
+  $$('nav.tabbar button').forEach(x => x.classList.toggle('on', x === b));
+  $$('.pg').forEach(p => p.classList.toggle('on', p.id === 'pg-' + b.dataset.pg));
+});
+$('#btnRefresh').onclick = async () => { const m = await api('me'); if (m.ok) { ME = m; paintUsage(m.usage); paintMem(m.facts || []); toast('Updated'); } };
+
+/* ---------------- chat ---------------- */
+const msgs = $('#msgs');
+function addMsg(who, text, sources) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + (who === 'me' ? 'me' : 'ai');
+  d.innerHTML = md(text);
+  if (sources && sources.length) {
+    const s = document.createElement('div');
+    s.className = 'src';
+    s.innerHTML = '<b>Sources</b>' + sources.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.title || x.url) + '</a>').join('');
+    d.appendChild(s);
+  }
+  msgs.appendChild(d);
+  const pg = $('#pg-chat'); pg.scrollTop = pg.scrollHeight;
+  return d;
+}
+function typing() {
+  const d = document.createElement('div');
+  d.className = 'typing'; d.innerHTML = '<i></i><i></i><i></i>';
+  msgs.appendChild(d); const pg = $('#pg-chat'); pg.scrollTop = pg.scrollHeight;
+  return d;
+}
+function loadHistory() {
+  let h = [];
+  try { h = JSON.parse(localStorage.getItem('saarthi.history') || '[]'); } catch (e) {}
+  msgs.innerHTML = '';
+  if (!h.length) addMsg('ai', 'Namaste 🙏 Main Saarthi hoon. Kuch bhi poochho — kaam, padhai, research, ya video. Aap jis bhasha mein likhoge, usi mein jawab dunga.');
+  else h.slice(-30).forEach(m => addMsg(m.who, m.text, m.sources));
+}
+function saveHistory(who, text, sources) {
+  let h = [];
+  try { h = JSON.parse(localStorage.getItem('saarthi.history') || '[]'); } catch (e) {}
+  h.push({ who, text, sources: sources || [] });
+  localStorage.setItem('saarthi.history', JSON.stringify(h.slice(-40)));
+}
+
+let busy = false;
+async function sendChat(text) {
+  text = (text || '').trim();
+  if (!text || busy) return;
+  busy = true;
+  addMsg('me', text); saveHistory('me', text);
+  $('#suggest').classList.add('hide');
+  const t = typing();
+  const r = await api('chat', { text });
+  t.remove(); busy = false;
+  if (!r.ok) {
+    if (r.error === 'limit') { addMsg('ai', 'Aaj ka free limit (' + r.usage.limit + ') khatam ho gaya. Kal reset hoga.'); paintUsage(r.usage); }
+    else addMsg('ai', '⚠️ ' + (r.error || 'Kuch galat hua.'));
+    return;
+  }
+  addMsg('ai', r.reply, r.sources); saveHistory('ai', r.reply, r.sources);
+  if (r.usage) { ME.usage = r.usage; paintUsage(r.usage); }
+  if (voiceOn) speak(r.reply);
+}
+$('#suggest').addEventListener('click', e => { const b = e.target.closest('button'); if (b) sendChat(b.dataset.q); });
+
+/* composer */
+const comp = document.createElement('div');
+comp.className = 'composer';
+comp.innerHTML = '<div class="row"><button class="iconbtn" id="btnVoice" title="Voice reply">🔊</button>' +
+  '<textarea id="ta" rows="1" placeholder="Kuch bhi poochho…"></textarea>' +
+  '<button class="iconbtn mic" id="btnMic" title="Bolke poochho">🎙</button>' +
+  '<button class="iconbtn send" id="btnSend">↑</button></div>';
+$('#pg-chat').parentElement.appendChild(comp);
+const ta = $('#ta');
+ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(110, ta.scrollHeight) + 'px'; });
+ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); const v = ta.value; ta.value = ''; ta.style.height = 'auto'; sendChat(v); } });
+$('#btnSend').onclick = () => { const v = ta.value; ta.value = ''; sendChat(v); };
+
+let voiceOn = false;
+$('#btnVoice').onclick = () => {
+  voiceOn = !voiceOn;
+  $('#btnVoice').style.background = voiceOn ? 'var(--grad)' : '';
+  $('#btnVoice').style.color = voiceOn ? '#080B16' : '';
+  toast(voiceOn ? 'Jawab bolke sunaya jayega' : 'Voice reply band');
+};
+function speak(text) {
+  try {
+    if (!('speechSynthesis' in window)) return;
+    const clean = String(text).replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*#`_>]/g, '');
+    const u = new SpeechSynthesisUtterance(clean.slice(0, 700));
+    const vs = speechSynthesis.getVoices();
+    const hi = /[\u0900-\u097F]/.test(clean);
+    u.lang = hi ? 'hi-IN' : 'en-IN';
+    const pick = vs.find(v => v.lang && v.lang.toLowerCase().startsWith(u.lang.slice(0, 2)) && /male|female|google|india/i.test(v.name)) || vs.find(v => v.lang && v.lang.toLowerCase().startsWith(u.lang.slice(0, 2)));
+    if (pick) u.voice = pick;
+    u.rate = 0.98; u.pitch = 1.02; u.volume = 1;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+/* mic */
+let rec = null, listening = false;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+$('#btnMic').onclick = () => {
+  if (!SR) { toast('Is browser mein voice input nahi hai — Chrome use karo.'); return; }
+  if (listening) { try { rec.stop(); } catch (e) {} return; }
+  rec = new SR(); rec.lang = 'hi-IN'; rec.interimResults = true; rec.continuous = false;
+  let finalTxt = '';
+  rec.onstart = () => { listening = true; $('#btnMic').classList.add('on'); };
+  rec.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalTxt += t; else interim += t;
+    }
+    ta.value = finalTxt || interim;
+  };
+  rec.onerror = e => { listening = false; $('#btnMic').classList.remove('on'); toast('Mic error: ' + e.error); };
+  rec.onend = () => {
+    listening = false; $('#btnMic').classList.remove('on');
+    const v = (ta.value || finalTxt).trim();
+    if (v) { ta.value = ''; sendChat(v); }
+  };
+  try { rec.start(); } catch (e) { toast('Mic start nahi hua.'); }
+};
+
+/* ---------------- research ---------------- */
+$('#rGo').onclick = async () => {
+  const q = $('#rq').value.trim(); if (!q) return;
+  const btn = $('#rGo'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Searching the web…';
+  $('#rOut').innerHTML = '<div class="card"><div class="typing" style="border:0;background:none;padding:0"><i></i><i></i><i></i></div><div class="note" style="text-align:left;margin-top:8px">Sources dhoondh raha hoon, phir jawab likhunga.</div></div>';
+  const r = await api('research', { text: q }, { timeout: 90000 });
+  btn.disabled = false; btn.textContent = 'Search with sources';
+  if (!r.ok) { $('#rOut').innerHTML = '<div class="card"><p style="color:var(--red);margin:0">' + esc(r.error || 'Failed') + '</p></div>'; return; }
+  if (r.usage) { ME.usage = r.usage; paintUsage(r.usage); }
+  $('#rOut').innerHTML = '<div class="card"><div class="msg ai" style="max-width:100%;border:0;background:none;padding:0">' + md(r.reply) + '</div>' +
+    (r.sources && r.sources.length ? '<div class="src" style="margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.12);display:flex;flex-direction:column;gap:7px">' +
+      '<b style="font-size:12px;color:var(--dim)">Sources</b>' + r.sources.map(s => '<a href="' + esc(s.url) + '" target="_blank" rel="noopener" style="font-size:12.8px">' + esc(s.title || s.url) + '</a>').join('') + '</div>' : '') + '</div>';
+};
+
+/* ---------------- create: image ---------------- */
+$('#tileImage').onclick = () => { $('#imgBox').classList.remove('hide'); $('#vidBox').classList.add('hide'); $('#imgBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+$('#tileVideo').onclick = () => { $('#vidBox').classList.remove('hide'); $('#imgBox').classList.add('hide'); $('#vidBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+$('#imgGo').onclick = async () => {
+  const p = $('#imgPrompt').value.trim(); if (!p) return;
+  const btn = $('#imgGo'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Painting…';
+  const seed = Math.floor(Math.random() * 999999);
+  const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(p) + '?width=768&height=1024&nologo=true&seed=' + seed;
+  $('#imgOut').innerHTML = '<div class="card"><div class="note">Image ban rahi hai… 10–20s</div><img class="genimg" id="genImg" src="' + url + '" alt=""></div>';
+  const img = $('#genImg');
+  img.onload = () => { btn.disabled = false; btn.textContent = 'Generate image'; };
+  img.onerror = () => { btn.disabled = false; btn.textContent = 'Generate image'; $('#imgOut').innerHTML = '<div class="card"><p style="color:var(--red);margin:0">Image nahi bani. Dobara try karo.</p></div>'; };
+  setTimeout(() => { btn.disabled = false; btn.textContent = 'Generate image'; }, 25000);
+};
+
+/* ---------------- create: video studio ---------------- */
+let scenes = [{ text: 'Namaste! Main Saarthi hoon.' }, { text: 'Aapki bhasha mein, aapke kaam ke liye.' }];
+function paintLines() {
+  $('#lines').innerHTML = scenes.map((s, i) =>
+    '<div class="studio-line"><textarea data-i="' + i + '" rows="2" placeholder="Scene ' + (i + 1) + ' ki line">' + esc(s.text) + '</textarea><button data-del="' + i + '">✕</button></div>').join('');
+  $$('#lines textarea').forEach(t => t.oninput = e => { scenes[+e.target.dataset.i].text = e.target.value; });
+  $$('#lines button').forEach(b => b.onclick = e => { scenes.splice(+e.target.dataset.del, 1); paintLines(); });
+}
+paintLines();
+$('#addLine').onclick = () => { scenes.push({ text: '' }); paintLines(); };
+
+async function fetchTTS(text, lang) {
+  const r = await api('tts', { text, lang }, { timeout: 45000 });
+  if (!r.ok || !r.audio) return null;
+  const bin = atob(r.audio); const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return buf.buffer;
+}
+
+$('#renderGo').onclick = async () => {
+  const lines = scenes.map(s => (s.text || '').trim()).filter(Boolean);
+  if (!lines.length) { toast('Kam se kam ek line likho.'); return; }
+  const btn = $('#renderGo'); btn.disabled = true;
+  const lang = $('#voiceLang').value;
+  $('#vidOut').innerHTML = '<div class="card"><div class="note" id="vStatus">Awaaz taiyaar kar raha hoon…</div><div class="bar"><i id="vBar" style="width:2%"></i></div></div>';
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const buffers = [];
+    for (let i = 0; i < lines.length; i++) {
+      $('#vStatus').textContent = 'Awaaz ' + (i + 1) + '/' + lines.length + '…';
+      $('#vBar').style.width = (10 + (i / lines.length) * 40) + '%';
+      const ab = await fetchTTS(lines[i], lang);
+      if (ab) { try { buffers.push(await ctx.decodeAudioData(ab.slice(0))); } catch (e) { buffers.push(null); } }
+      else buffers.push(null);
+    }
+    const durations = lines.map((t, i) => buffers[i] ? Math.max(1.2, buffers[i].duration + 0.35) : Math.max(2.2, t.length / 14));
+    const total = durations.reduce((a, b) => a + b, 0);
+
+    const W = 720, H = 1280;
+    const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+    const g = canvas.getContext('2d');
+    const dest = ctx.createMediaStreamDestination();
+    const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : 'video/webm';
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2600000 });
+
+    $('#vStatus').textContent = 'Video render ho raha hai… (' + Math.round(total) + 's)';
+    $('#vBar').style.width = '55%';
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    const done = new Promise(res => rec.onstop = res);
+    rec.start(200);
+
+    const t0 = ctx.currentTime + 0.15;
+    let off = t0;
+    buffers.forEach((b, i) => {
+      if (!b) return;
+      const src = ctx.createBufferSource(); src.buffer = b; src.connect(dest);
+      src.start(off); off += durations[i];
+    });
+
+    const starts = [];
+    let acc = 0; durations.forEach(d => { starts.push(acc); acc += d; });
+    function wrapText(text, maxW) {
+      const words = String(text).split(/\s+/); const out = []; let line = '';
+      words.forEach(w => {
+        const test = line ? line + ' ' + w : w;
+        if (g.measureText(test).width > maxW && line) { out.push(line); line = w; } else line = test;
+      });
+      if (line) out.push(line);
+      return out;
+    }
+    const begin = performance.now();
+    await new Promise(resolve => {
+      function frame() {
+        const el = (performance.now() - begin) / 1000;
+        const idx = Math.min(lines.length - 1, Math.max(0, starts.findIndex((s, i) => el >= s && el < s + durations[i]) === -1 ? (el >= acc ? lines.length - 1 : 0) : starts.findIndex((s, i) => el >= s && el < s + durations[i])));
+        const grd = g.createLinearGradient(0, 0, W, H);
+        grd.addColorStop(0, '#0B1030'); grd.addColorStop(.55, '#161043'); grd.addColorStop(1, '#07182B');
+        g.fillStyle = grd; g.fillRect(0, 0, W, H);
+        const rg = g.createRadialGradient(W * .5, H * .3, 40, W * .5, H * .35, W * .85);
+        rg.addColorStop(0, 'rgba(124,92,255,.55)'); rg.addColorStop(1, 'rgba(7,10,22,0)');
+        g.fillStyle = rg; g.fillRect(0, 0, W, H);
+        g.fillStyle = 'rgba(34,211,238,.10)';
+        g.beginPath(); g.arc(W * .82, H * .18, 160, 0, 7); g.fill();
+
+        g.textAlign = 'center'; g.fillStyle = '#EEF1FF';
+        g.font = '600 54px -apple-system,Roboto,Arial';
+        const wrapped = wrapText(lines[idx], W - 130);
+        const lh = 72; const startY = H * .56 - ((wrapped.length - 1) * lh) / 2;
+        wrapped.forEach((ln, i) => g.fillText(ln, W / 2, startY + i * lh));
+
+        g.font = '500 26px -apple-system,Roboto,Arial';
+        g.fillStyle = 'rgba(238,241,255,.55)';
+        g.fillText('Saarthi', W / 2, H - 92);
+        const prog = Math.min(1, el / total);
+        g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(70, H - 60, W - 140, 6);
+        g.fillStyle = '#7C5CFF'; g.fillRect(70, H - 60, (W - 140) * prog, 6);
+
+        if (el >= total) { resolve(); return; }
+        requestAnimationFrame(frame);
+      }
+      frame();
+    });
+    rec.stop(); await done;
+    const blob = new Blob(chunks, { type: 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    $('#vidOut').innerHTML = '<div class="card"><b style="display:block;margin-bottom:8px">Video ready 🎬</b>' +
+      '<video id="recPreview" controls playsinline src="' + url + '"></video>' +
+      '<a class="btn primary" style="margin-top:12px" href="' + url + '" download="saarthi-video-' + Date.now() + '.webm">Download video</a>' +
+      '<div class="note">' + lines.length + ' scenes · ' + Math.round(total) + 's · ' + (Math.round(blob.size / 1024)) + ' KB</div></div>';
+    btn.disabled = false; btn.textContent = 'Render video';
+  } catch (e) {
+    btn.disabled = false; btn.textContent = 'Render video';
+    $('#vidOut').innerHTML = '<div class="card"><p style="color:var(--red);margin:0">Render fail: ' + esc(e.message) + '</p></div>';
+  }
+};
+
+/* ---------------- connectors ---------------- */
+function paintConnectors() {
+  const owner = ME.user && ME.user.owner;
+  const rows = [
+    { n: 'Google / Gmail', d: owner ? 'Inbox padhna aur mail bhejna (aapke approval se)' : 'Owner account par available', s: owner ? 'ok' : 'soon' },
+    { n: 'Google Drive', d: 'Files save karna', s: 'soon' },
+    { n: 'Slack', d: 'Messages aur channels', s: 'soon' },
+    { n: 'Notion', d: 'Pages aur notes', s: 'soon' },
+    { n: 'Instagram / YouTube', d: 'Post aur analytics', s: 'soon' }
+  ];
+  $('#connList').innerHTML = rows.map(r =>
+    '<div class="rowline"><div class="grow"><b>' + esc(r.n) + '</b><span>' + esc(r.d) + '</span></div>' +
+    '<span class="pill ' + (r.s === 'ok' ? 'ok' : 'soon') + '">' + (r.s === 'ok' ? 'Connected' : 'Coming') + '</span></div>').join('');
+}
+
+/* ---------------- memory ---------------- */
+function paintMem(facts) {
+  const el = $('#memList');
+  if (!facts.length) { el.innerHTML = '<div class="empty">Abhi kuch yaad nahi. Neeche se add karo — jaise "Mera naam Gautam hai".</div>'; return; }
+  el.innerHTML = facts.map(f => '<div class="memitem"><p>' + esc(f.text) + '</p><button data-mem="' + esc(f.text) + '">✕</button></div>').join('');
+  $$('#memList button').forEach(b => b.onclick = async () => {
+    const r = await api('mem', { op: 'del', text: b.dataset.mem });
+    if (r.ok) paintMem(r.facts);
+  });
+}
+$('#memAdd').onclick = async () => {
+  const t = $('#memNew').value.trim(); if (!t) return;
+  const r = await api('mem', { op: 'add', text: t });
+  if (r.ok) { $('#memNew').value = ''; paintMem(r.facts); toast('Yaad rakh liya'); }
+};
+$('#clearChat').onclick = async () => {
+  const r = await api('mem', { op: 'clear' });
+  if (r.ok) { localStorage.removeItem('saarthi.history'); msgs.innerHTML = ''; loadHistory(); toast('Chat clear ho gayi'); }
+};
+$('#signOut').onclick = () => { store.token = ''; store.user = null; localStorage.removeItem('saarthi.history'); location.reload(); };
+
+/* ---------------- admin ---------------- */
+$('#adminGo').onclick = async () => {
+  $('#adminPage').classList.add('on');
+  $('#adminBody').innerHTML = '<div class="card"><div class="note">Loading…</div></div>';
+  const r = await api('admin');
+  if (!r.ok) { $('#adminBody').innerHTML = '<div class="card"><p style="color:var(--red)">' + esc(r.error) + '</p></div>'; return; }
+  $('#adminBody').innerHTML =
+    '<div class="card"><b>Totals</b><div class="note" style="text-align:left">Users: ' + r.totals.users + ' · Messages today: ' + r.totals.messagesToday + ' · ' + esc(r.totals.day) + '</div></div>' +
+    '<h3 class="sec">Users</h3><div class="card">' + r.users.map(u =>
+      '<div class="rowline"><div class="grow"><b>' + esc(u.email) + '</b><span>' + esc(u.name || '') + ' · used ' + u.used + '/' + u.limit + ' · last ' + esc((u.lastSeen || '').slice(0, 10)) + '</span></div></div>').join('') + '</div>' +
+    '<h3 class="sec">Recent activity</h3><div class="card">' + (r.logs.length ? r.logs.map(l =>
+      '<div class="rowline"><div class="grow"><b>' + esc(l.kind) + '</b><span>' + esc((l.detail || '').slice(0, 110)) + '</span></div><span class="pill">' + esc((l.ts || '').slice(11, 16)) + '</span></div>').join('') : '<div class="empty">No logs yet</div>') + '</div>';
+};
+$('#adminBack').onclick = () => $('#adminPage').classList.remove('on');
+</script>
+</body>
+</html>
