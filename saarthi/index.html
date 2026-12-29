@@ -194,6 +194,10 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
 .page.nohead .phead{display:none}
 .phead{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line);min-height:52px}
 .phead b{font-size:15.5px;font-weight:600}
+.pmenu{position:absolute;right:12px;top:56px;z-index:45;min-width:210px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;display:none;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.pmenu.on{display:block}
+.pmenu button{display:block;width:100%;text-align:left;padding:10px 11px;border-radius:9px;font-size:14px;color:var(--ink)}
+.pmenu button:active{background:var(--surface2)}
 .pbody{flex:1;overflow-y:auto;padding:16px 16px 40px;max-width:720px;margin:0 auto;width:100%}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
 .field{margin-bottom:12px}
@@ -401,7 +405,11 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
     <b id="pageTitle">Tool</b>
+    <button class="iconbtn" id="pageMore" aria-label="More" style="margin-left:auto;display:none">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
+    </button>
   </div>
+  <div class="pmenu" id="pMenu"></div>
   <div class="pbody" id="pageBody"></div>
 </div>
 
@@ -729,6 +737,24 @@ function speak(text){
 }
 
 function openPage(title,html){$('#page').classList.remove('nohead');$('#pageTitle').textContent=title;$('#pageBody').innerHTML=html;$('#page').classList.add('on')}
+function setPageActions(list){
+  window.__pa=list||[];
+  const b=document.getElementById('pageMore');
+  if(b)b.style.display=(window.__pa.length?'grid':'none');
+  const m=document.getElementById('pMenu');if(m)m.classList.remove('on');
+}
+(function bindPageMenu(){
+  const b=document.getElementById('pageMore'),m=document.getElementById('pMenu');
+  if(!b||!m)return;
+  b.onclick=()=>{
+    const acts=window.__pa||[];
+    if(!acts.length)return;
+    m.innerHTML=acts.map((a,i)=>'<button data-pa="'+i+'">'+esc(a.label)+'</button>').join('');
+    m.classList.add('on');
+    $$('#pMenu [data-pa]').forEach(x=>x.onclick=()=>{m.classList.remove('on');acts[+x.dataset.pa].run()});
+  };
+  document.getElementById('pageBack').addEventListener('click',()=>m.classList.remove('on'));
+})();
 function openTool(tool){
   if(tool==='research')return toolResearch();
   if(tool==='browse')return toolBrowse();
@@ -1228,6 +1254,12 @@ function toolConnectors(){
       if(gnote)gnote.classList.toggle('hide',!any||!!v);
     });
   }
+  setPageActions([
+    {label:'Add custom connector',run:()=>{const el=document.getElementById('cnName');if(el){el.scrollIntoView({block:'center'});try{el.focus()}catch(e){}}}},
+    {label:'Add browser',run:()=>openTool('browse')},
+    {label:'Search the catalogue',run:()=>{const q=document.getElementById('catQ');if(q){q.scrollIntoView({block:'center'});try{q.focus()}catch(e){}}}},
+    {label:'Connect Cloudflare AI',run:()=>{const el=document.getElementById('cfAcct');if(el){el.scrollIntoView({block:'center'});try{el.focus()}catch(e){}}}}
+  ]);
   let items=[];
   const paint=list=>{
     items=list||[];
