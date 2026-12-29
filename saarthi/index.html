@@ -774,7 +774,7 @@ function toolImage(){
     busy(b,true);
     box.innerHTML='<div class="card"><div class="note">Generating image…</div></div>';
     const r=await api('img',{prompt:p},{timeout:70000});
-    if(r&&r.ok&&r.b64){box.innerHTML='<div class="card"><img class="genimg" src="data:'+esc(r.mime||'image/jpeg')+';base64,'+r.b64+'" alt=""></div>';busy(b,false);return}
+    if(r&&r.ok&&r.b64){const who=/cloudflare/i.test(r.provider||'')?'Cloudflare. Its free allowance resets at midnight UTC.':(/pollinations/i.test(r.provider||'')?'Pollinations.':'the free model.');box.innerHTML='<div class="card"><img class="genimg" src="data:'+esc(r.mime||'image/jpeg')+';base64,'+r.b64+'" alt=""><p class="note" style="margin:8px 2px 0">Picture from '+who+'</p></div>';busy(b,false);return}
     if(r&&r.ok===false&&r.error&&r.error!=='no_key'){
       const msg=/402|limit/i.test(r.error)?'The free model is at its limit. Try again in a minute, or connect Pollinations in Connectors for a token that lifts the limit.':r.error;
       box.innerHTML='<div class="card note" style="color:var(--danger)">'+esc(msg)+'</div>';busy(b,false);return}
