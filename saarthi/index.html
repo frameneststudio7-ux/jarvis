@@ -70,6 +70,11 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
 .bubble hr{border:0;border-top:1px solid var(--line);margin:13px 0}
 .bubble .gap{height:5px}
 .bubble pre{margin:8px 0}
+.bubble .tblrows{border:1px solid var(--line);border-radius:10px;padding:2px 12px;margin:10px 0}
+.bubble .tblrows .trow2{padding:8px 0;border-top:1px solid var(--line)}
+.bubble .tblrows .trow2:first-child{border-top:0}
+.bubble .tblrows b{display:block;font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.bubble .tblrows span{display:block;font-size:13.6px;margin-top:2px}
 .bubble .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0}
 .bubble table.tbl{border-collapse:collapse;font-size:12.8px;min-width:100%}
 .bubble table.tbl th,.bubble table.tbl td{min-width:78px;white-space:normal}
@@ -426,6 +431,10 @@ function md(s){
       const isSep=r=>cells(r).every(c=>/^:?-{2,}:?$/.test(c));
       if(rows.length>=2&&isSep(rows[1])){
         const head=cells(rows[0]),body=rows.slice(2).filter(r=>!isSep(r)).map(cells);
+        if(head.length>3){
+          out+=body.map(r=>'<div class="tblrows">'+r.map((c,ci)=>'<div class="trow2"><b>'+inline(head[ci]||'')+'</b><span>'+inline(c)+'</span></div>').join('')+'</div>').join('');
+          i=j-1;continue;
+        }
         out+='<div class="tblwrap"><table class="tbl"><thead><tr>'+head.map(c=>'<th>'+inline(c)+'</th>').join('')+'</tr></thead><tbody>'+
           body.map(r=>'<tr>'+r.map(c=>'<td>'+inline(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
         i=j-1;continue;
