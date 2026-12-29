@@ -365,6 +365,16 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
       <span class="lbl">Web search<small>Answers from the web, with sources</small></span>
       <label class="switch"><input type="checkbox" id="webToggle"><span></span></label>
     </div>
+    <button class="srow" id="sBrowser">
+      <span class="si"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span>
+      <span class="lbl">Add browser<small>Open a page and work from it</small></span>
+      <span class="chev">›</span>
+    </button>
+    <button class="srow" id="sCustom">
+      <span class="si"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V4M15 7V4"/><path d="M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v4"/></svg></span>
+      <span class="lbl">Add custom connector<small>Any service with a URL and a key</small></span>
+      <span class="chev">›</span>
+    </button>
     <button class="srow" id="sConnectors">
       <span class="si"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V4M15 7V4"/><path d="M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v4"/></svg></span>
       <span class="lbl">Connectors<small id="connCount">See what is connected</small></span>
@@ -1010,6 +1020,8 @@ const gu=document.getElementById('goUsage');if(gu)gu.onclick=()=>{openDrawer(fal
 
 $('#sMemory').onclick=async()=>{closeSheet();const m=await api('me');toolMemory((m&&m.facts)||[])};
 $('#sConnectors').onclick=()=>{closeSheet();toolConnectors()};
+$('#sBrowser').onclick=()=>{closeSheet();openTool('browse')};
+$('#sCustom').onclick=()=>{closeSheet();toolConnectors();setTimeout(()=>{const el=document.getElementById('cnName');if(el){el.scrollIntoView({block:'center'});try{el.focus()}catch(e){}}},1000)};
 $('#webToggle').onchange=e=>{WEBSEARCH=!!e.target.checked;toast(WEBSEARCH?'Web search on for your next message':'Web search off')};
 
 /* attachments */
