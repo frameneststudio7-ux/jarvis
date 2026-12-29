@@ -528,6 +528,13 @@ function typingRow(){
   row.innerHTML='<div class="typing"><i></i><i></i><i></i></div>';
   $('#thread').appendChild(row);$('#main').scrollTop=$('#main').scrollHeight;return row;
 }
+function bigData(im){
+  const max=1600;let w=im.width,h=im.height;
+  if(Math.max(w,h)>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  cv.getContext('2d').drawImage(im,0,0,w,h);
+  return cv.toDataURL('image/jpeg',0.88);
+}
 async function send(text){
   text=(text||'').trim();if(busy)return;
   const img=ATT.find(a=>a.data&&/^image\//.test(a.type||''));
@@ -542,11 +549,14 @@ async function send(text){
   const t=typingRow();
   const payload=composeText(text);
   let upId='',upN=0,imageData='';
-  if(img&&img.data){
-    if(img.data.length<=5200){imageData=img.data}
+  const wantText=/read|text|say|says|written|writing|likh|padh|पढ़|पढ|लिख|बता/i.test(text);
+  let useData=img?(img.data||''):'';
+  if(img&&img.img&&wantText){try{const bd=bigData(img.img);if(bd.length>useData.length)useData=bd}catch(e){}}
+  if(img&&useData){
+    if(useData.length<=5200){imageData=useData}
     else{
       upId='u'+Math.random().toString(36).slice(2,10);
-      const parts=img.data.match(/[\s\S]{1,5200}/g)||[];
+      const parts=useData.match(/[\s\S]{1,5200}/g)||[];
       upN=parts.length;
       let bad=false;
       for(let i=0;i<parts.length;i++){
@@ -877,7 +887,7 @@ function addFiles(list){
         if(Math.max(w,h)>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
         const cv=document.createElement('canvas');cv.width=w;cv.height=h;
         cv.getContext('2d').drawImage(im,0,0,w,h);
-        item.data=cv.toDataURL('image/jpeg',0.72);item.preview=item.data;paintAttach();
+        item.data=cv.toDataURL('image/jpeg',0.72);item.preview=item.data;item.img=im;paintAttach();
       };im.src=String(rd.result||'')};
       rd.readAsDataURL(f);
     }else{
