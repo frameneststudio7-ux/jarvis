@@ -9,11 +9,11 @@
 :root{
   --bg:#0E0F11; --surface:#16181C; --surface2:#1D2025; --line:#26292F;
   --ink:#ECEDEE; --muted:#9BA1A9; --faint:#6B7280;
-  --accent:#3B82F6; --danger:#EF6B6B; --r:14px; --topbg:rgba(14,15,17,.94);
+  --accent:#3B82F6; --danger:#EF6B6B; --r:14px; --topbg:rgba(14,15,17,.94); --codebg:#0B0C0E;
 }
 body.light{
   --bg:#FFFFFF; --surface:#F7F8FA; --surface2:#EDEFF3; --line:#E3E6EB;
-  --ink:#14171C; --muted:#5B6472; --faint:#8A93A0; --topbg:rgba(255,255,255,.94);
+  --ink:#14171C; --muted:#5B6472; --faint:#8A93A0; --topbg:rgba(255,255,255,.94); --codebg:#F1F3F6;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
@@ -100,8 +100,8 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
   white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 .row.me .bubble{background:var(--accent);color:#fff;border-bottom-right-radius:6px}
 .row.ai .bubble{background:transparent;border:0;padding-left:0;padding-right:0;color:var(--ink)}
-.bubble code{background:#0B0C0E;border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:13px}
-.bubble pre{background:#0B0C0E;border:1px solid var(--line);border-radius:10px;padding:10px;overflow-x:auto;margin:8px 0;font-size:13px}
+.bubble code{background:var(--codebg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:13px}
+.bubble pre{background:var(--codebg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;overflow-x:auto;margin:8px 0;font-size:13px}
 .bubble pre code{border:0;background:none;padding:0}
 .bubble ol,.bubble ul{margin:6px 0;padding-left:20px}
 .src{margin-top:9px;font-size:12.6px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
