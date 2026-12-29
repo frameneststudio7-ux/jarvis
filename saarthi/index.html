@@ -9,7 +9,11 @@
 :root{
   --bg:#0E0F11; --surface:#16181C; --surface2:#1D2025; --line:#26292F;
   --ink:#ECEDEE; --muted:#9BA1A9; --faint:#6B7280;
-  --accent:#3B82F6; --danger:#EF6B6B; --r:14px;
+  --accent:#3B82F6; --danger:#EF6B6B; --r:14px; --topbg:rgba(14,15,17,.94);
+}
+body.light{
+  --bg:#FFFFFF; --surface:#F7F8FA; --surface2:#EDEFF3; --line:#E3E6EB;
+  --ink:#14171C; --muted:#5B6472; --faint:#8A93A0; --topbg:rgba(255,255,255,.94);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
@@ -25,7 +29,7 @@ svg{display:block}
 /* frame */
 #app{display:flex;flex-direction:column;height:100dvh;max-width:100%}
 header.top{display:flex;align-items:center;gap:4px;padding:8px 8px;border-bottom:1px solid var(--line);
-  background:rgba(14,15,17,.94);backdrop-filter:blur(12px);position:sticky;top:0;z-index:12;min-height:52px}
+  background:var(--topbg);backdrop-filter:blur(12px);position:sticky;top:0;z-index:12;min-height:52px}
 .iconbtn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--ink);flex:none}
 .iconbtn:active{background:var(--surface2)}
 .title{flex:1;text-align:center;font-size:15.5px;font-weight:600;letter-spacing:-.01em;
@@ -80,6 +84,8 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
 .bubble table.tbl th,.bubble table.tbl td{min-width:78px;white-space:normal}
 .bubble table.tbl th,.bubble table.tbl td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 .bubble table.tbl th{background:var(--surface2);font-weight:600}
+.searchbox{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--muted)}
+.searchbox input{flex:1;background:none;border:0;outline:none;color:var(--ink);font-size:14px;min-width:0}
 .gl{width:30px;height:30px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;color:var(--ink);flex:none}
 .cbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:550}
 .cbtn:active{background:var(--surface2)}
@@ -672,6 +678,12 @@ $('#btnMic').onclick=()=>{
   window.__rec=rec;try{rec.start()}catch(e){toast('Could not start the microphone')}
 };
 const VOICE_OPTS=[['auto','Match my language'],['hi-f','Hindi - female'],['hi-m','Hindi - male'],['en-f','English - female'],['en-m','English - male']];
+function applyTheme(t){
+  const light=t==='light';
+  document.body.classList.toggle('light',light);
+  LS.theme=light?'light':'dark';
+  try{document.querySelector('meta[name=theme-color]').setAttribute('content',light?'#FFFFFF':'#0E0F11')}catch(e){}
+}
 function voicePref(){return LS.voice||'auto'}
 function pickVoice(hi){
   try{
@@ -887,6 +899,7 @@ async function toolSettings(){
     '<div class="rowline"><div class="g"><b>Usage today</b><span id="usTxt">—</span></div></div>'+
     '<div class="rowline"><div class="g"><b>Memory</b><span id="memCount">—</span></div><button class="btn" id="memGo" style="width:auto;padding:8px 12px;font-size:13px">Open</button></div>'+
     (u.owner?'<div class="rowline"><div class="g"><b>Admin</b><span>Users, usage, errors</span></div><button class="btn" id="admGo" style="width:auto;padding:8px 12px;font-size:13px">Open</button></div>':'')+
+    '<div class="rowline"><div class="g"><b>Theme</b><span>Black or light</span></div><select id="thSel" style="background:var(--surface2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px;font-size:12.5px"><option value="dark"'+(LS.theme!=='light'?' selected':'')+'>Black</option><option value="light"'+(LS.theme==='light'?' selected':'')+'>Light</option></select></div>'+
     '<div class="rowline"><div class="g"><b>Voice</b><span>Which voice reads replies aloud</span></div><select id="vSel" style="background:var(--surface2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px;font-size:12.5px;max-width:150px">'+VOICE_OPTS.map(o=>'<option value="'+o[0]+'"'+(voicePref()===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'+
     '<div class="rowline"><div class="g"><b>Hear a sample</b><span>Plays one line in the chosen voice</span></div><button class="btn" id="vTest" style="width:auto;padding:8px 12px;font-size:13px">Play</button></div>'+
     '<div class="rowline"><div class="g"><b>Clear this chat</b><span>On this device</span></div><button class="btn" id="clr" style="width:auto;padding:8px 12px;font-size:13px">Clear</button></div>'+
@@ -894,6 +907,7 @@ async function toolSettings(){
     '<p class="note" style="margin-top:12px">Saarthi beta v1 · Free plan: 40 messages a day · Paid plans coming</p>');
   const m=await api('me');
   if(m.ok){ME=m;$('#usTxt').textContent=m.usage.used+' / '+m.usage.limit+' messages';$('#memCount').textContent=(m.facts||[]).length+' saved facts'}
+  $('#thSel').onchange=e=>{applyTheme(e.target.value);toast('Theme: '+e.target.value)};
   $('#vSel').onchange=e=>{LS.voice=e.target.value;toast('Voice set');speak('Namaste. This is how I will sound.')};
   $('#vTest').onclick=()=>speak('Namaste. Main Saarthi hoon. This is how I sound.');
   $('#memGo').onclick=()=>toolMemory((m&&m.facts)||[]);
@@ -953,6 +967,7 @@ async function boot(){
   if(!m.ok){showAuth();return}
   ME=m;LS.u=m.user;
   document.title=APP_NAME;
+  applyTheme(LS.theme||'dark');
   try{speechSynthesis.getVoices()}catch(e){}
   if(LS.uid&&LS.uid!==m.user.id){localStorage.removeItem('s.chats');LS.cur='';}
   LS.uid=m.user.id;
@@ -1032,7 +1047,8 @@ const G={
   memory:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M12 14v6M9 20h6"/>',
   mail:'<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4.5 7.5l7.5 5.5 7.5-5.5"/>',
   plug:'<path d="M9 7V4M15 7V4M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v4"/>',
-  chip:'<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M7.5 3.5v3M16.5 3.5v3M7.5 17.5v3M16.5 17.5v3"/>'
+  chip:'<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M7.5 3.5v3M16.5 3.5v3M7.5 17.5v3M16.5 17.5v3"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'
 };
 function gl(n){return '<span class="gl"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+G[n]+'</svg></span>'}
 function trow(icon,name,desc,state,cls){
@@ -1044,7 +1060,7 @@ const TOOLS=[
   ['speak','Voice out','Hear replies read aloud','On'],
   ['cam','Photos and vision','Send a photo and ask what is in it, or read its text','On'],
   ['globe','Web search','Answers from the web, with sources','On'],
-  ['research','Research','Searches and reads pages, then writes the result','On'],
+  ['research','Research','Searches news and pages, then writes the result','On'],
   ['image','Picture cards','Turns text into a shareable image','On'],
   ['film','Video cards','Joins picture cards into a short video','On'],
   ['browser','Browse','Opens a page you give it and reads it','On'],
@@ -1056,12 +1072,57 @@ const MODELS=[
   ['chip','GPT-OSS 20B','Takes over when the big model is busy','Fallback'],
   ['chip','Qwen 3.8 27B','Reads photos and answers about them','Photos']
 ];
-const CONN_NA=[
-  ['Google Calendar','Connecting a calendar needs a Google developer app and Google\'s review. Not available in this build.'],
-  ['Google Drive','Saving files to Drive needs the same Google review. Not available in this build.'],
-  ['Slack','Posting in Slack needs a Slack app installed by a workspace admin. Not available in this build.'],
-  ['Notion','Add it with Add custom connector, using your Notion integration token as the key.'],
-  ['Instagram / YouTube','Reading posts or stats needs a Meta or Google app review. Not available in this build.']
+/* Catalogue: every service here is genuinely connectable.
+   mode 'token' -> asks only for a token, then calls the prefilled endpoint.
+   mode 'none'  -> no key at all, connects immediately.
+   mode 'oauth' -> cannot be connected without an OAuth app review; the card says so. */
+const CAT=[
+  ['Google','Google Calendar','https://www.googleapis.com/calendar/v3/users/me/calendarList','oauth','Needs a Google OAuth app and Google review.'],
+  ['Google','Google Drive','https://www.googleapis.com/drive/v3/files','oauth','Needs a Google OAuth app and Google review.'],
+  ['Google','Gmail','https://gmail.googleapis.com/gmail/v1/users/me/profile','oauth','Needs a Google OAuth app and Google review.'],
+  ['Google','YouTube','https://www.googleapis.com/youtube/v3/videos','oauth','Needs a Google OAuth app and Google review.'],
+  ['Google','Google Sheets','https://sheets.googleapis.com/v4/spreadsheets','oauth','Needs a Google OAuth app and Google review.'],
+  ['Google','Google Maps','https://maps.googleapis.com/maps/api/geocode/json?address=Bhopal','token',''],
+  ['Messaging','Slack','https://slack.com/api/auth.test','token',''],
+  ['Messaging','Discord','https://discord.com/api/v10/users/@me','token',''],
+  ['Messaging','Telegram','https://api.telegram.org/bot{token}/getMe','token',''],
+  ['Messaging','WhatsApp Business','https://graph.facebook.com/v20.0/me','token',''],
+  ['Messaging','X','https://api.twitter.com/2/users/me','token',''],
+  ['Messaging','Instagram','https://graph.instagram.com/me','oauth','Needs a Meta app and Meta review.'],
+  ['Messaging','Facebook','https://graph.facebook.com/me','oauth','Needs a Meta app and Meta review.'],
+  ['Messaging','Twilio','https://api.twilio.com/2010-04-01/Accounts.json','token',''],
+  ['Messaging','Mailchimp','https://us1.api.mailchimp.com/3.0/ping','token',''],
+  ['Work','Notion','https://api.notion.com/v1/users/me','token',''],
+  ['Work','GitHub','https://api.github.com/user','token',''],
+  ['Work','GitLab','https://gitlab.com/api/v4/user','token',''],
+  ['Work','Linear','https://api.linear.app/graphql','token',''],
+  ['Work','Jira','https://your-domain.atlassian.net/rest/api/3/myself','token',''],
+  ['Work','Trello','https://api.trello.com/1/members/me','token',''],
+  ['Work','ClickUp','https://api.clickup.com/api/v2/user','token',''],
+  ['Work','Asana','https://app.asana.com/api/1.0/users/me','token',''],
+  ['Work','Airtable','https://api.airtable.com/v0/meta/bases','token',''],
+  ['Work','HubSpot','https://api.hubapi.com/crm/v3/objects/contacts','token',''],
+  ['Work','Salesforce','https://your-instance.my.salesforce.com/services/data/v60.0/','oauth','Needs a Salesforce connected app and admin approval.'],
+  ['Data','Dropbox','https://api.dropboxapi.com/2/users/get_current_account','token',''],
+  ['Data','OneDrive','https://graph.microsoft.com/v1.0/me','oauth','Needs a Microsoft app registration.'],
+  ['Data','Box','https://api.box.com/2.0/users/me','token',''],
+  ['Data','Google BigQuery','https://bigquery.googleapis.com/bigquery/v2/projects','oauth','Needs a Google OAuth app and Google review.'],
+  ['Money','Stripe','https://api.stripe.com/v1/balance','token',''],
+  ['Money','Razorpay','https://api.razorpay.com/v1/payments','token',''],
+  ['Money','Shopify','https://your-store.myshopify.com/admin/api/2024-10/shop.json','token',''],
+  ['AI','OpenAI','https://api.openai.com/v1/models','token',''],
+  ['AI','Anthropic','https://api.anthropic.com/v1/models','token',''],
+  ['AI','Groq','https://api.groq.com/openai/v1/models','token',''],
+  ['AI','Hugging Face','https://huggingface.co/api/whoami-v2','token',''],
+  ['AI','Replicate','https://api.replicate.com/v1/account','token',''],
+  ['AI','OpenRouter','https://openrouter.ai/api/v1/models','token',''],
+  ['AI','Together','https://api.together.xyz/v1/models','token',''],
+  ['Utility','Open-Meteo weather','https://api.open-meteo.com/v1/forecast?latitude=23.25&longitude=77.41&current=temperature_2m','none',''],
+  ['Utility','NewsAPI','https://newsapi.org/v2/top-headlines?country=in','token',''],
+  ['Utility','WeatherAPI','https://api.weatherapi.com/v1/current.json?q=Bhopal','token',''],
+  ['Utility','Spotify','https://api.spotify.com/v1/me','oauth','Needs a Spotify app and Spotify review.'],
+  ['Utility','CoinGecko','https://api.coingecko.com/api/v3/ping','none',''],
+  ['Utility','IP info','https://ipinfo.io/json','none','']
 ];
 function connCard(it){
   const host=(it.url||'').replace(/^https?:\/\//,'').split('/')[0];
@@ -1071,15 +1132,23 @@ function connCard(it){
 }
 function toolConnectors(){
   const u=ME.user||{}, owner=!!u.owner;
+  const groups=[...new Set(CAT.map(c=>c[0]))];
   openPage('Connectors',
-    '<div class="h3" style="margin-top:0">Connected</div><div class="card">'+
-      '<div class="crow">'+gl('mail')+'<div class="g"><b>Google account</b><span>'+esc(u.email||'signed in')+'</span></div><span class="pill ok">Connected</span></div>'+
-      (owner?'<div class="crow wrap">'+gl('mail')+'<div class="g"><b>Gmail</b><span>Reads your inbox, sends only after you approve</span></div><span class="pill ok">Connected</span></div>':'')+
-    '</div>'+
+    '<div class="h3" style="margin-top:0">Connected</div><div class="card" id="myConn"><div class="note">Loading...</div></div>'+
     '<div class="h3">Tools in this app</div><div class="card">'+TOOLS.map(t=>trow(t[0],t[1],t[2],t[3],t[4])).join('')+'</div>'+
     '<div class="h3">Models</div><div class="card">'+MODELS.map(m=>trow(m[0],m[1],m[2],m[3])).join('')+'</div>'+
     '<p class="note" style="margin:-4px 2px 0">Also on the free key but not wired in yet: Whisper (speech to text), Orpheus (voice), Allam (Arabic).</p>'+
-    '<div class="h3">Your connectors</div><div class="card" id="myConn"><div class="note">Loading...</div></div>'+
+    '<div class="h3">Add a service</div>'+
+    '<div class="card" style="padding:10px 12px"><div class="searchbox">'+gl('search')+'<input id="catQ" placeholder="Search services" autocomplete="off"></div></div>'+
+    '<div id="catList">'+groups.map(g=>'<div class="h3" data-g="'+esc(g)+'">'+esc(g)+'</div><div class="card" data-gcard="'+esc(g)+'">'+
+      CAT.filter(c=>c[0]===g).map((c,i)=>{
+        const idx=CAT.indexOf(c);
+        const mode=c[3];
+        return '<div class="crow" data-name="'+esc(c[1].toLowerCase())+'" data-i="'+idx+'">'+gl('plug')+
+          '<div class="g"><b>'+esc(c[1])+'</b><span>'+(mode==='oauth'?esc(c[4]):(mode==='none'?'No key needed':esc(c[2].replace(/^https?:\/\//,'').split('/')[0])))+'</span></div>'+
+          (mode==='oauth'?'<span class="pill off">Needs OAuth app</span>':'<button class="cbtn" data-conn="'+idx+'">Connect</button>')+
+        '</div>';
+      }).join('')+'</div>').join('')+'</div>'+
     '<div class="h3">Add custom connector</div><div class="card">'+
       '<div class="field"><label>Name</label><input id="cnName" placeholder="For example: My Notion, Weather API" maxlength="40"></div>'+
       '<div class="field"><label>Address</label><input id="cnUrl" inputmode="url" placeholder="https://"></div>'+
@@ -1087,22 +1156,25 @@ function toolConnectors(){
       '<button class="btn primary" id="cnAdd">Add connector</button>'+
       '<p class="note" style="margin-top:10px">The address is called from our server when you press Test. The key is stored on our server and never shown again after you save it.</p>'+
     '</div>'+
-    '<div class="h3">Not available yet</div><div class="card">'+
-      CONN_NA.map(a=>'<div class="crow wrap"><div class="g"><b>'+a[0]+'</b><span>'+a[1]+'</span></div><span class="pill off">Off</span></div>').join('')+
-    '</div>'+
-    (owner?'<div class="h3">Send an email</div><div class="card"><div class="field"><label>To</label><input id="mTo" type="email" placeholder="name@example.com"></div>'+
+    '<div class="h3">Send an email</div><div class="card"><div class="field"><label>To</label><input id="mTo" type="email" placeholder="name@example.com"></div>'+
       '<div class="field"><label>Subject</label><input id="mSub" placeholder="Subject"></div>'+
       '<div class="field"><label>Message</label><textarea id="mBody" rows="4"></textarea></div>'+
       '<button class="btn" id="mReview">Review before sending</button>'+
       '<div id="mConfirm" class="hide" style="margin-top:12px"><p class="note" style="margin:0 0 8px">This is exactly what will be sent:</p>'+
-      '<div id="mPrev" style="background:#0F1114;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:13.4px;white-space:pre-wrap"></div>'+
-      '<button class="btn primary" id="mSend" style="margin-top:10px">Send now</button></div></div>':'')+
+      '<div id="mPrev" style="background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:13.4px;white-space:pre-wrap"></div>'+
+      '<button class="btn primary" id="mSend" style="margin-top:10px">Send now</button></div></div>'+
     '<p class="note" style="margin-top:12px">Nothing here connects on its own, and Saarthi never sends anything without your press.</p>');
 
+  let items=[];
   const paint=list=>{
+    items=list||[];
     const box=$('#myConn');if(!box)return;
-    if(!list.length){box.innerHTML='<div class="note">None yet. Add one below - any address that answers over https works.</div>';return}
-    box.innerHTML=list.map(connCard).join('');
+    const rows=[];
+    rows.push('<div class="crow">'+gl('mail')+'<div class="g"><b>Google account</b><span>'+esc(u.email||'signed in')+'</span></div><span class="pill ok">Connected</span></div>');
+    if(owner)rows.push('<div class="crow wrap">'+gl('mail')+'<div class="g"><b>Gmail</b><span>Reads your inbox, sends only after you approve</span></div><span class="pill ok">Connected</span></div>');
+    if(!items.length)rows.push('<div class="note" style="padding:8px 0">No services yet. Pick one from the list below.</div>');
+    items.forEach(it=>rows.push(connCard(it)));
+    box.innerHTML=rows.join('');
     $$('#myConn [data-test]').forEach(b=>b.onclick=async()=>{
       b.disabled=true;b.textContent='Testing...';
       const r=await api('conn',{op:'test',id:b.dataset.test},{timeout:45000});
@@ -1116,6 +1188,47 @@ function toolConnectors(){
     });
   };
   api('conn',{op:'list'}).then(r=>paint((r&&r.items)||[]));
+
+  /* search */
+  const q=$('#catQ');
+  q.oninput=()=>{
+    const v=q.value.trim().toLowerCase();
+    $$('#catList [data-name]').forEach(row=>{
+      const hit=!v||row.dataset.name.indexOf(v)>=0;
+      row.classList.toggle('hide',!hit);
+    });
+    $$('#catList [data-gcard]').forEach(card=>{
+      const any=[...card.querySelectorAll('[data-name]')].some(r=>!r.classList.contains('hide'));
+      card.classList.toggle('hide',!any);
+      const head=document.querySelector('#catList [data-g="'+card.dataset.gcard+'"]');
+      if(head)head.classList.toggle('hide',!any);
+    });
+  };
+
+  /* connect flow: only a token is asked */
+  const askToken=(idx)=>{
+    const c=CAT[idx], mode=c[3];
+    if(mode==='oauth'){toast(c[4]);return}
+    if(mode==='none'){add(c[1],c[2],'');return}
+    openPage('Connect '+c[1],
+      '<div class="card"><p class="note" style="margin:0 0 10px">Paste a '+esc(c[1])+' token. It is stored on our server and used only to call this service.</p>'+
+      '<div class="field"><label>Token</label><input id="tk" placeholder="Paste token" autocomplete="off"></div>'+
+      '<div class="field"><label>Endpoint</label><input id="ep" value="'+esc(c[2])+'"></div>'+
+      '<button class="btn primary" id="tkGo">Connect</button></div>'+
+      '<p class="note">Where to get a token: the '+esc(c[1])+' account settings, under API or developer settings.</p>');
+    $('#tkGo').onclick=async()=>{
+      const t=$('#tk').value.trim(), ep=$('#ep').value.trim();
+      if(!t){toast('Paste the token first.');return}
+      await add(c[1],ep,t);
+    };
+  };
+  const add=async(name,url,key)=>{
+    const r=await api('conn',{op:'add',name:name,url:url,key:key});
+    if(r.ok){toast(name+' connected');toolConnectors()}
+    else toast(r.error||'Could not connect');
+  };
+  $$('#catList [data-conn]').forEach(b=>b.onclick=()=>askToken(+b.dataset.conn));
+
   $('#cnAdd').onclick=async()=>{
     const name=$('#cnName').value.trim(), url=$('#cnUrl').value.trim(), key=$('#cnKey').value.trim();
     if(!name){toast('Give it a name.');return}
