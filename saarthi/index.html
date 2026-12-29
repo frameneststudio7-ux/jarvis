@@ -419,7 +419,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
 
 <script>
 const GOOGLE_CLIENT_ID='732841845225-opcue303e091ebc22rccdgsullbsotsd.apps.googleusercontent.com';
-const API='https://script.google.com/macros/s/AKfycbxjp-n4CIrWtN5EUW1hYyvLLWheNUNIJA8vC8mIqPBeWbmaL4QlZy5GfjtT7DQjZ5qs/exec';
+const API='https://script.google.com/macros/s/AKfycbwPF7f6JOyYesUIDxmdPPPETLujPttK-izTbG5X2XFwepq6Xjwjf--Y0ifdrM4FvXHa/exec';
 const $=(s,r)=>(r||document).querySelector(s);
 const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const LS={
@@ -792,6 +792,8 @@ function setPageActions(list){
   document.getElementById('pageBack').addEventListener('click',()=>m.classList.remove('on'));
 })();
 function openTool(tool){
+  if(tool==='everyday')return toolEveryday('weather');
+  if(tool==='weather'||tool==='wiki'||tool==='define'||tool==='fx'||tool==='translate')return toolEveryday(tool);
   if(tool==='research')return toolResearch();
   if(tool==='browse')return toolBrowse();
   if(tool==='image')return toolImage();
@@ -813,6 +815,60 @@ function toolResearch(){
     if(r.usage)ME.usage=r.usage;
     $('#rOut').innerHTML='<div class="card"><div style="font-size:14.6px;line-height:1.6">'+md(r.reply)+'</div>'+
       ((r.sources||[]).length?'<div class="src" style="margin-top:10px"><b>Sources</b>'+r.sources.map(s=>'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title||s.url)+'</a>').join('')+'</div>':'')+'</div>';
+  };
+}
+
+const EVERYDAY=[
+  ['weather','Weather','City name','e.g. Bhopal'],
+  ['wiki','Wikipedia','Topic','e.g. Gaganyaan'],
+  ['define','Dictionary','Word','e.g. serendipity'],
+  ['fx','Currency','Base, then targets','e.g. INR USD EUR'],
+  ['translate','Translate','Line to translate','e.g. Good morning']
+];
+function toolEveryday(mode){
+  mode=mode||'weather';
+  const opts=EVERYDAY.map(e=>'<option value="'+e[0]+'"'+(e[0]===mode?' selected':'')+'>'+e[1]+'</option>').join('');
+  openPage('Everyday tools',
+    '<div class="card">'+
+    '<div class="field"><label>Tool</label><select id="uKind">'+opts+'</select></div>'+
+    '<div class="field"><label id="uLab">City name</label><input id="uQ" placeholder="e.g. Bhopal" autocomplete="off"></div>'+
+    '<div class="field" id="uToWrap" style="display:none"><label>Into</label><select id="uTo">'+
+      '<option value="hi">Hindi</option><option value="en">English</option><option value="bn">Bengali</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="mr">Marathi</option><option value="gu">Gujarati</option><option value="pa">Punjabi</option><option value="es">Spanish</option><option value="fr">French</option><option value="ar">Arabic</option></select></div>'+
+    '<button class="btn primary" id="uGo">Go</button>'+
+    '<p class="note" style="margin:10px 0 0">These come from free public services that need no key: open-meteo, Wikipedia, dictionaryapi.dev, open.er-api and MyMemory.</p></div>'+
+    '<div id="uOut" style="margin-top:12px"></div>');
+  const sync=()=>{const k=$('#uKind').value;const e=EVERYDAY.find(x=>x[0]===k);$('#uLab').textContent=e[2];$('#uQ').placeholder=e[3];$('#uToWrap').style.display=(k==='translate')?'':'none'};
+  $('#uKind').onchange=sync;sync();
+  $('#uGo').onclick=async()=>{
+    const kind=$('#uKind').value,q=$('#uQ').value.trim();
+    if(!q&&kind!=='fx'){toast('Type something first');return}
+    const b=$('#uGo');b.disabled=true;b.innerHTML='<span class="spin"></span> Asking…';
+    const p={kind:kind,q:q};
+    if(kind==='translate')p.to=$('#uTo').value;
+    if(kind==='fx'){const parts=q.split(/\s+/);p.base=(parts[0]||'INR').toUpperCase();p.q=(parts.slice(1).join(' ')||'USD EUR GBP').toUpperCase()}
+    const r=await api('util',p,{timeout:45000});
+    b.disabled=false;b.textContent='Go';
+    const box=$('#uOut');
+    if(!r.ok){box.innerHTML='<div class="card note" style="color:var(--danger)">'+esc(r.error||'That did not work. Try again in a minute.')+'</div>';return}
+    let h='';
+    if(r.kind==='weather'){
+      h='<div class="card"><div class="h3" style="margin-top:0">'+esc(r.place)+'</div>'+
+        '<div style="font-size:34px;font-weight:600;letter-spacing:-.02em">'+r.temp+'°</div>'+
+        '<div class="note" style="margin-top:2px">'+esc(r.desc)+' · feels '+r.feels+'° · humidity '+r.humidity+'% · wind '+r.wind+' km/h</div>'+
+        (r.days||[]).map(d=>'<div style="border-top:1px solid var(--line);padding:8px 0"><b style="display:block;font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase">'+esc(d.date)+'</b><span style="display:block;font-size:13.6px;margin-top:2px">'+d.min+'° to '+d.max+'°'+(d.rain!=null?' · rain '+d.rain+'%':'')+'</span></div>').join('')+
+        '<div class="src"><b>Source</b><a href="https://open-meteo.com/" target="_blank" rel="noopener">open-meteo.com</a></div></div>';
+    }else if(r.kind==='wiki'){
+      h='<div class="card"><div class="h3" style="margin-top:0">'+esc(r.title)+'</div><div style="font-size:14.4px;line-height:1.6">'+esc(r.extract)+'</div><div class="src"><b>Source</b><a href="'+esc(r.url)+'" target="_blank" rel="noopener">Wikipedia</a></div></div>';
+    }else if(r.kind==='define'){
+      h='<div class="card"><div class="h3" style="margin-top:0">'+esc(r.word)+(r.phonetic?' <span class="note">'+esc(r.phonetic)+'</span>':'')+'</div>'+
+        (r.meanings||[]).map(m=>'<div style="padding:7px 0;border-top:1px solid var(--line)"><b style="display:block;font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase">'+esc(m.pos)+'</b><div style="font-size:14.2px;line-height:1.55;margin-top:3px">'+esc(m.text)+'</div>'+(m.example?'<div class="note" style="font-style:italic">"'+esc(m.example)+'"</div>':'')+'</div>').join('')+
+        '<div class="src"><b>Source</b><a href="https://dictionaryapi.dev/" target="_blank" rel="noopener">dictionaryapi.dev</a></div></div>';
+    }else if(r.kind==='fx'){
+      h='<div class="card"><div class="h3" style="margin-top:0">1 '+esc(r.base)+'</div>'+Object.keys(r.rates).map(c=>'<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)"><b style="font-size:13.6px">'+esc(c)+'</b><span style="font-size:13.6px">'+Number(r.rates[c]).toFixed(2)+'</span></div>').join('')+'<div class="src"><b>Source</b><a href="https://www.exchangerate-api.com/" target="_blank" rel="noopener">open.er-api.com</a></div></div>';
+    }else{
+      h='<div class="card"><div style="font-size:15px;line-height:1.6">'+esc(r.text)+'</div><div class="src"><b>Source</b><a href="https://mymemory.translated.net/" target="_blank" rel="noopener">mymemory.translated.net</a></div></div>';
+    }
+    box.innerHTML=h;
   };
 }
 
@@ -1077,6 +1133,7 @@ $('#msheetClose').onclick=()=>closeSheet();
 $('#modelChip').onclick=()=>{$('#msheet').classList.add('on');$('#scrim').classList.add('on')};
 $$('.qbtn').forEach(b=>b.onclick=()=>openTool(b.dataset.tool));
 $$('.ditem[data-tool]').forEach(b=>b.onclick=()=>{openDrawer(false);openTool(b.dataset.tool)});
+document.addEventListener('click',e=>{const r=e.target&&e.target.closest?e.target.closest('#toolsCard .crow[data-tool]'):null;if(r){e.preventDefault();openTool(r.dataset.tool)}},true);
 const gs=document.getElementById('goSettings');if(gs)gs.onclick=()=>{openDrawer(false);openTool('settings')};
 const gu=document.getElementById('goUsage');if(gu)gu.onclick=()=>{openDrawer(false);openTool('settings')};
 
@@ -1173,8 +1230,8 @@ const G={
   search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'
 };
 function gl(n){return '<span class="gl"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+G[n]+'</svg></span>'}
-function trow(icon,name,desc,state,cls){
-  return '<div class="crow">'+gl(icon)+'<div class="g"><b>'+name+'</b><span>'+desc+'</span></div><span class="pill '+(cls||'ok')+'">'+state+'</span></div>';
+function trow(icon,name,desc,state,cls,id){
+  return '<div class="crow"'+(id?' data-tool="'+id+'" style="cursor:pointer"':'')+'>'+gl(icon)+'<div class="g"><b>'+name+'</b><span>'+desc+'</span></div><span class="pill '+(cls||'ok')+'">'+state+'</span></div>';
 }
 const TOOLS=[
   ['chat','Chat','Ask anything, get an answer in the chat','On'],
@@ -1187,6 +1244,11 @@ const TOOLS=[
   ['film','Video cards','Joins picture cards into a short video','On'],
   ['browser','Browse','Opens a page you give it and reads it','On'],
   ['memory','Memory','Remembers facts you ask it to keep','On'],
+  ['globe','Weather','Live temperature and a 3-day forecast for any city','On','ok','weather'],
+  ['search','Wikipedia','A short summary of any topic, with the page','On','ok','wiki'],
+  ['chip','Dictionary','Meaning and an example for a word','On','ok','define'],
+  ['chip','Currency','Live exchange rates between currencies','On','ok','fx'],
+  ['globe','Translate','Turns a line into Hindi or another language','On','ok','translate'],
   ['mail','Email','Reads your inbox, sends only after you approve','Owner only','off']
 ];
 const MODELS=[
@@ -1264,7 +1326,7 @@ function toolConnectors(){
     '<div class="field"><label>API token</label><input id="cfTok" placeholder="Paste token" autocomplete="off"></div>'+
     '<button class="btn primary" id="cfSave">Save and check</button>'+
     '<p class="note" id="cfMsg" style="margin-top:10px">Not connected yet.</p></div>'+
-    '<div class="h3">Tools in this app</div><div class="card">'+TOOLS.map(t=>trow(t[0],t[1],t[2],t[3],t[4])).join('')+'</div>'+
+    '<div class="h3">Tools in this app</div><div class="card" id="toolsCard">'+TOOLS.map(t=>trow(t[0],t[1],t[2],t[3],t[4],t[5])).join('')+'</div>'+
     '<div class="h3">Models</div><div class="card">'+MODELS.map(m=>trow(m[0],m[1],m[2],m[3])).join('')+'</div>'+
     '<p class="note" style="margin:-4px 2px 0">Also on the free key but not wired in yet: Whisper (speech to text), Orpheus (voice), Allam (Arabic).</p>'+
     '<div class="h3">Add a service</div>'+
