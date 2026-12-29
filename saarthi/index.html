@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E0F11">
+<title>Saarthi</title>
+<style>
+:root{
+  --bg:#0E0F11; --surface:#16181C; --surface2:#1D2025; --line:#26292F;
+  --ink:#ECEDEE; --muted:#9BA1A9; --faint:#6B7280;
+  --accent:#3B82F6; --danger:#EF6B6B; --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+.hide{display:none!important}
+svg{display:block}
+
+/* frame */
+#app{display:flex;flex-direction:column;height:100dvh;max-width:100%}
+header.top{display:flex;align-items:center;gap:4px;padding:8px 8px;border-bottom:1px solid var(--line);
+  background:rgba(14,15,17,.94);backdrop-filter:blur(12px);position:sticky;top:0;z-index:12;min-height:52px}
+.iconbtn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--ink);flex:none}
+.iconbtn:active{background:var(--surface2)}
+.title{flex:1;text-align:center;font-size:15.5px;font-weight:600;letter-spacing:-.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-right{display:flex;align-items:center;gap:2px;flex:none}
+.hdr-pill{height:30px;padding:0 12px;border-radius:99px;border:1px solid var(--line);
+  font-size:12.5px;font-weight:600;color:var(--ink);display:grid;place-items:center;margin-right:4px}
+.hdr-pill:active{background:var(--surface2)}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.inner{max-width:720px;margin:0 auto;padding:0 16px}
+
+/* empty */
+.empty{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:20px 0 40px}
+.empty h1{font-size:20px;line-height:1.4;font-weight:500;letter-spacing:-.01em;margin:0 0 18px;max-width:290px;color:var(--ink)}
+.quick{display:flex;gap:10px;justify-content:center}
+.qbtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
+.qbtn:active{background:var(--surface2);color:var(--ink)}
+
+/* messages */
+.thread{padding:16px 0 8px;display:flex;flex-direction:column;gap:16px}
+.row{display:flex}
+.row.me{justify-content:flex-end}
+.bubble{max-width:86%;padding:10px 14px;border-radius:18px;font-size:15px;line-height:1.55;
+  white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.row.me .bubble{background:var(--accent);color:#fff;border-bottom-right-radius:6px}
+.row.ai .bubble{background:transparent;border:0;padding-left:0;padding-right:0;color:var(--ink)}
+.bubble code{background:#0B0C0E;border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:13px}
+.bubble pre{background:#0B0C0E;border:1px solid var(--line);border-radius:10px;padding:10px;overflow-x:auto;margin:8px 0;font-size:13px}
+.bubble pre code{border:0;background:none;padding:0}
+.bubble ol,.bubble ul{margin:6px 0;padding-left:20px}
+.src{margin-top:9px;font-size:12.6px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.src a{color:#8AB4F8;font-size:12.6px}
+.typing{display:flex;gap:4px;align-items:center;padding:10px 0}
+.typing i{width:6px;height:6px;border-radius:50%;background:#8A9199;animation:bob 1.1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bob{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
+
+/* composer */
+.composer-wrap{position:sticky;bottom:0;background:var(--bg);padding:6px 12px calc(8px + env(safe-area-inset-bottom))}
+.attach{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;max-width:720px;margin:0 auto}
+.achip{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);
+  border-radius:10px;padding:6px 9px;font-size:12.5px;color:var(--muted);white-space:nowrap;flex:none}
+.achip b{color:var(--ink);font-weight:500;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.achip button{color:var(--faint);font-size:14px;line-height:1}
+.composer{display:flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--line);
+  border-radius:26px;padding:5px 5px 5px 6px;max-width:720px;margin:0 auto}
+.composer textarea{flex:1;min-width:0;background:none;border:0;outline:none;resize:none;padding:9px 4px;
+  max-height:120px;font-size:15.5px;line-height:1.4}
+.cbtn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--ink)}
+.cbtn.plus{border:1px solid var(--line)}
+.cbtn.plus:active{background:var(--surface2)}
+.cbtn.send{background:var(--accent);color:#fff}
+.cbtn.send.voice{background:var(--accent)}
+.cbtn.mic.rec{background:#EF4444;color:#fff}
+.cbtn:disabled{opacity:.45}
+.chip{flex:none;display:flex;align-items:center;gap:3px;border:1px solid var(--line);border-radius:99px;
+  padding:5px 8px;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.01em}
+.chip:active{background:var(--surface2)}
+.foot{text-align:center;font-size:11px;color:var(--faint);padding:7px 0 0}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;opacity:0;pointer-events:none;transition:opacity .18s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:286px;max-width:85vw;background:#101215;border-right:1px solid var(--line);
+  z-index:31;transform:translateX(-102%);transition:transform .2s ease;display:flex;flex-direction:column;
+  padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
+.drawer.on{transform:none}
+.dhead{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 12px}
+.dhead .brand{font-weight:600;font-size:15.5px}
+.dnew{display:flex;align-items:center;gap:9px;padding:11px 10px;border-radius:11px;border:1px solid var(--line);
+  background:var(--surface);font-size:14px;margin-bottom:6px;width:100%}
+.dsec{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:14px 10px 6px}
+.dlist{flex:1;overflow-y:auto;min-height:0}
+.ditem{display:flex;align-items:center;gap:10px;padding:10px;border-radius:9px;font-size:13.6px;color:#CFD3D8;
+  width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ditem:active,.ditem.on{background:var(--surface2)}
+.ditem svg{color:var(--muted);flex:none}
+.dfoot{border-top:1px solid var(--line);padding-top:6px}
+
+/* sheets */
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:32;background:#131518;border-top-left-radius:20px;
+  border-top-right-radius:20px;border:1px solid var(--line);transform:translateY(103%);transition:transform .22s ease;
+  padding:6px 12px calc(14px + env(safe-area-inset-bottom));max-height:82vh;overflow-y:auto}
+.sheet.on{transform:none}
+.shead{display:flex;align-items:center;justify-content:space-between;padding:6px 0 12px}
+.stitle{font-size:15px;font-weight:600}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.tile{aspect-ratio:1/.92;border:1px solid var(--line);border-radius:14px;background:var(--surface);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:12.5px;color:var(--ink)}
+.tile:active{background:var(--surface2)}
+.tile svg{color:var(--ink)}
+.srows{display:flex;flex-direction:column}
+.srow{display:flex;align-items:center;gap:12px;padding:13px 2px;border-top:1px solid var(--line);
+  width:100%;text-align:left;font-size:14.5px}
+.srow .si{width:30px;height:30px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;flex:none;color:var(--ink)}
+.srow .lbl{flex:1;min-width:0}
+.srow small{display:block;color:var(--muted);font-size:12.2px;margin-top:1px}
+.chev{color:var(--faint);font-size:19px;line-height:1;flex:none}
+.switch{position:relative;width:44px;height:26px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.switch span{position:absolute;inset:0;border-radius:99px;background:#33373E;transition:background .16s}
+.switch span:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+  background:#fff;transition:transform .16s}
+.switch input:checked + span{background:var(--accent)}
+.switch input:checked + span:after{transform:translateX(18px)}
+.mrow{display:flex;align-items:flex-start;gap:12px;padding:14px 2px;border-top:1px solid var(--line);width:100%;text-align:left}
+.mrow .lbl{flex:1;min-width:0}
+.mrow b{font-size:14.5px;font-weight:600;display:block}
+.mrow span{font-size:12.4px;color:var(--muted)}
+.tick{color:var(--accent);font-size:16px;flex:none;margin-top:2px}
+
+/* full page */
+.page{position:fixed;inset:0;background:var(--bg);z-index:40;display:none;flex-direction:column}
+.page.on{display:flex}
+.page.nohead .phead{display:none}
+.phead{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line);min-height:52px}
+.phead b{font-size:15.5px;font-weight:600}
+.pbody{flex:1;overflow-y:auto;padding:16px 16px 40px;max-width:720px;margin:0 auto;width:100%}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.field input,.field textarea,.field select{width:100%;background:#0F1114;border:1px solid var(--line);
+  border-radius:11px;padding:12px;font-size:15px;outline:none}
+.field textarea{resize:vertical}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:11px;padding:12px 16px;
+  font-size:14.5px;font-weight:600;width:100%;background:var(--surface2);border:1px solid var(--line);color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn[disabled]{opacity:.55}
+.rowline{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rowline:last-child{border-bottom:0}
+.rowline .g{flex:1;min-width:0}
+.rowline b{font-size:14px;display:block}
+.rowline span{font-size:12.6px;color:var(--muted)}
+.pill{font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);flex:none}
+.pill.ok{color:#7EE2B8;border-color:#26503E}
+.bar{height:6px;border-radius:99px;background:#23262B;overflow:hidden;margin:9px 0 6px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.h3{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:20px 0 8px}
+.note{color:var(--muted);font-size:12.8px;line-height:1.5}
+.mem{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.mem p{margin:0;flex:1;font-size:13.8px;color:#D8DBDF}
+.mem button{color:var(--danger);font-size:12px}
+.step{display:flex;gap:9px;padding:7px 0;border-bottom:1px solid #1F2227;font-size:12.9px;color:#CFD3D8}
+.step i{color:var(--faint);font-style:normal;min-width:14px}
+.spin{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;
+  display:inline-block;animation:sp .8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:#20242A;border:1px solid var(--line);
+  color:#ECEDEE;padding:10px 15px;border-radius:11px;font-size:13.4px;z-index:60;max-width:86%;text-align:center}
+.genimg{width:100%;border-radius:12px;border:1px solid var(--line);margin-top:12px;display:block}
+#recPreview{width:100%;border-radius:12px;margin-top:12px;background:#000}
+
+/* auth */
+.auth{max-width:380px;margin:0 auto;padding:60px 2px 20px;text-align:center}
+.amark{width:54px;height:54px;border-radius:16px;background:var(--surface);border:1px solid var(--line);
+  display:grid;place-items:center;margin:0 auto 18px;font-size:23px;font-weight:700;color:var(--accent);letter-spacing:-.02em}
+.auth h2{font-size:21px;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}
+.auth p.sub{color:var(--muted);font-size:13.6px;margin:0 0 22px}
+#gbtnWrap{display:flex;justify-content:center;min-height:40px}
+.orsep{display:flex;align-items:center;gap:12px;color:var(--faint);font-size:12px;margin:16px 0}
+.orsep:before,.orsep:after{content:"";flex:1;height:1px;background:var(--line)}
+.afield{width:100%;background:#0F1114;border:1px solid var(--line);border-radius:11px;padding:12px 13px;
+  font-size:15px;outline:none;margin-bottom:10px;text-align:left}
+.terms{color:var(--faint);font-size:11.5px;line-height:1.5;margin:16px 0 0}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <button class="iconbtn" id="btnMenu" aria-label="Menu">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="title" id="topTitle">Saarthi</div>
+    <div class="hdr-right">
+      <button class="hdr-pill" id="hdrPill">Free</button>
+      <button class="iconbtn hide" id="hdrPlus" aria-label="New chat">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button class="iconbtn hide" id="btnMore" aria-label="More">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="inner">
+      <section class="empty" id="empty">
+        <h1 id="greet">Hi! What can I help you with?</h1>
+        <div class="quick">
+          <button class="qbtn" data-tool="image" aria-label="Image">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 18l4.7-4.7a2 2 0 0 1 2.8 0L19 20"/></svg>
+          </button>
+          <button class="qbtn" data-tool="research" aria-label="Research">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+          </button>
+          <button class="qbtn" data-tool="browse" aria-label="Browse">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
+          </button>
+          <button class="qbtn" data-tool="video" aria-label="Video">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="12" height="12" rx="2.5"/><path d="M15 11l5-3v8l-5-3z"/></svg>
+          </button>
+        </div>
+      </section>
+      <section class="thread hide" id="thread"></section>
+    </div>
+  </main>
+
+  <div class="composer-wrap">
+    <div class="attach hide" id="attachRow"></div>
+    <div class="composer">
+      <button class="cbtn plus" id="btnPlus" aria-label="Add to chat">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <textarea id="ta" rows="1" placeholder="Message Saarthi"></textarea>
+      <button class="chip" id="modelChip">OSS 120B
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <button class="cbtn mic" id="btnMic" aria-label="Dictate">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+      </button>
+      <button class="cbtn send voice" id="btnSend" aria-label="Send">
+        <svg id="sendIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+      </button>
+    </div>
+    <div class="foot">Saarthi can make mistakes. Check important info.</div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <div class="dhead"><div class="brand">Saarthi</div>
+    <button class="iconbtn" id="drawerClose" aria-label="Close">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <button class="dnew" id="btnNew">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    New chat
+  </button>
+  <div class="dsec">Chats</div>
+  <div class="dlist" id="histList"></div>
+  <div class="dsec">Tools</div>
+  <div class="dlist" style="flex:none">
+    <button class="ditem" data-tool="research"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Research</button>
+    <button class="ditem" data-tool="image"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 18l4.7-4.7a2 2 0 0 1 2.8 0L19 20"/></svg>Image</button>
+    <button class="ditem" data-tool="video"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="12" height="12" rx="2.5"/><path d="M15 11l5-3v8l-5-3z"/></svg>Video</button>
+    <button class="ditem" data-tool="browse"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Browse</button>
+    <button class="ditem" data-tool="connectors"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V4M15 7V4"/><path d="M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v4"/></svg>Connectors</button>
+  </div>
+  <div class="dfoot">
+    <button class="ditem" id="goSettings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M4.2 7.5l2.6 1.5M17.2 15l2.6 1.5M4.2 16.5l2.6-1.5M17.2 9l2.6-1.5"/></svg>Settings</button>
+    <button class="ditem" id="goUsage"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Usage and memory</button>
+  </div>
+</aside>
+
+<div class="sheet" id="sheet">
+  <div class="shead">
+    <div class="stitle">Add to chat</div>
+    <button class="iconbtn" id="sheetClose" aria-label="Close">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="trio">
+    <button class="tile" id="tCamera">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></svg>
+      Camera
+    </button>
+    <button class="tile" id="tPhotos">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 18l4.7-4.7a2 2 0 0 1 2.8 0L19 20"/></svg>
+      Photos
+    </button>
+    <button class="tile" id="tFiles">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M13 3v6h6"/></svg>
+      Files
+    </button>
+  </div>
+  <div class="srows">
+    <button class="srow" id="sMemory">
+      <span class="si"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v17l-6-4-6 4z"/></svg></span>
+      <span class="lbl">Add to memory<small>Saved facts about you</small></span>
+      <span class="chev">›</span>
+    </button>
+    <div class="srow">
+      <span class="si"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/></svg></span>
+      <span class="lbl">Web search<small>Answers from the web, with sources</small></span>
+      <label class="switch"><input type="checkbox" id="webToggle"><span></span></label>
+    </div>
+    <button class="srow" id="sConnectors">
+      <span class="si"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V4M15 7V4"/><path d="M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v4"/></svg></span>
+      <span class="lbl">Connectors<small id="connCount">See what is connected</small></span>
+      <span class="chev">›</span>
+    </button>
+  </div>
+</div>
+
+<div class="sheet" id="msheet">
+  <div class="shead">
+    <div class="stitle">Select model</div>
+    <button class="iconbtn" id="msheetClose" aria-label="Close">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="mrow"><span class="lbl"><b>GPT-OSS 120B</b><span>Default. Best answers on the free plan.</span></span><span class="tick">✓</span></div>
+  <div class="mrow"><span class="lbl"><b>GPT-OSS 20B</b><span>Used automatically when the main model is busy.</span></span></div>
+  <p class="note" style="margin:14px 2px 4px">Saarthi runs on free models. It switches to the small one on its own when the big one is at capacity.</p>
+</div>
+
+<div class="page" id="page">
+  <div class="phead">
+    <button class="iconbtn" id="pageBack" aria-label="Back">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <b id="pageTitle">Tool</b>
+  </div>
+  <div class="pbody" id="pageBody"></div>
+</div>
+
+<input type="file" id="fCamera" accept="image/*" capture="environment" class="hide">
+<input type="file" id="fPhotos" accept="image/*" multiple class="hide">
+<input type="file" id="fFiles" multiple class="hide">
+
+<script>
+const GOOGLE_CLIENT_ID='732841845225-opcue303e091ebc22rccdgsullbsotsd.apps.googleusercontent.com';
+const API='https://script.google.com/macros/s/AKfycbwf3nykWh3b788RYFLzbYTJ1-E0Th3BwsW8KU8KtGsMElkRWu8d4yvqvAye4rI12lw8/exec';
+const $=(s,r)=>(r||document).querySelector(s);
+const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
+const LS={
+  get t(){return localStorage.getItem('s.token')||''}, set t(v){v?localStorage.setItem('s.token',v):localStorage.removeItem('s.token')},
+  get u(){try{return JSON.parse(localStorage.getItem('s.user')||'null')}catch(e){return null}}, set u(v){localStorage.setItem('s.user',JSON.stringify(v))},
+  get chats(){try{return JSON.parse(localStorage.getItem('s.chats')||'[]')}catch(e){return[]}}, set chats(v){localStorage.setItem('s.chats',JSON.stringify(v.slice(0,40)))},
+  get cur(){return localStorage.getItem('s.cur')||''}, set cur(v){localStorage.setItem('s.cur',v||'')},
+  get uid(){return localStorage.getItem('s.uid')||''}, set uid(v){v?localStorage.setItem('s.uid',v):localStorage.removeItem('s.uid')}
+};
+let ME={usage:{used:0,limit:40},user:null,caps:{}}, busy=false, voiceOn=false;
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function md(s){
+  let t=esc(s);
+  t=t.replace(/```([\s\S]*?)```/g,(m,c)=>'<pre><code>'+c.replace(/^\n/,'')+'</code></pre>');
+  t=t.replace(/`([^`]+)`/g,'<code>$1</code>');
+  t=t.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  t=t.replace(/(^|\s)(https?:\/\/[^\s<]+)/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  t=t.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+  return t;
+}
+function toast(m,ms){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);
+  setTimeout(()=>{d.style.opacity='0';d.style.transition='opacity .3s'},ms||2500);setTimeout(()=>d.remove(),(ms||2500)+350)}
+
+async function api(action,params,opts){
+  const p=Object.assign({},params||{});
+  if(LS.t&&!p.token)p.token=LS.t;
+  const url=API+'?a='+encodeURIComponent(action)+'&p='+encodeURIComponent(JSON.stringify(p));
+  const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),(opts&&opts.timeout)||80000);
+  try{
+    const r=await fetch(url,{signal:ctrl.signal,cache:'no-store'});
+    const j=await r.json();
+    if(j&&j.error==='session_expired'){LS.t='';showAuth();}
+    return j;
+  }catch(e){return{ok:false,error:(e&&e.name==='AbortError')?'Timed out. Please try again.':'Network problem.'}}
+  finally{clearTimeout(to)}
+}
+
+function showAuth(){
+  $('#pageTitle').textContent='Sign in';
+  $('#pageBody').innerHTML='<div class="auth">'+
+    '<div class="amark">S</div>'+
+    '<h2>Saarthi</h2>'+
+    '<p class="sub">Your assistant for work, study and everything in between.</p>'+
+    '<div id="gbtnWrap"><div id="gbtn"></div></div>'+
+    '<div class="orsep">or</div>'+
+    '<input class="afield" id="aEmail" type="email" inputmode="email" autocomplete="email" placeholder="Email">'+
+    '<input class="afield" id="aPass" type="password" autocomplete="current-password" placeholder="Passcode">'+
+    '<input class="afield" id="aName" placeholder="Name (new accounts)">'+
+    '<p class="note" id="aErr" style="color:var(--danger);margin:2px 0 10px;text-align:left"></p>'+
+    '<button class="btn primary" id="aGo">Continue with email</button>'+
+    '<p class="terms">By continuing you agree to use the Saarthi beta responsibly. Free plan: 40 messages a day.</p>'+
+    '</div>';
+  $('#page').classList.add('on');$('#page').classList.add('nohead');
+  if(GOOGLE_CLIENT_ID){initGoogle();}
+  $('#aGo').onclick=async()=>{
+    const email=$('#aEmail').value.trim(),pass=$('#aPass').value,name=$('#aName').value.trim();
+    if(!email||!pass){$('#aErr').textContent='Enter your email and passcode.';return}
+    const b=$('#aGo');b.disabled=true;b.innerHTML='<span class="spin"></span> Please wait';
+    let r=await api('login',{email,pass});
+    if(!r.ok&&/No account/i.test(r.error||''))r=await api('signup',{email,pass,name});
+    b.disabled=false;b.textContent='Continue with email';
+    if(!r.ok){$('#aErr').textContent=r.error||'Failed';return}
+    LS.t=r.token;LS.u=r.user;
+    $('#page').classList.remove('on');
+    boot();
+  };
+}
+
+function openDrawer(v){
+  $('#drawer').classList.toggle('on',v);$('#scrim').classList.toggle('on',v);
+  if(v)paintHistory();
+}
+$('#btnMenu').onclick=()=>openDrawer(true);
+$('#drawerClose').onclick=()=>openDrawer(false);
+$('#scrim').onclick=()=>{openDrawer(false);closeSheet()};
+$('#btnPlus').onclick=()=>{$('#sheet').classList.add('on');$('#scrim').classList.add('on')};
+function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on')}
+$$('.srow').forEach(b=>b.onclick=()=>{closeSheet();openTool(b.dataset.tool)});
+$('#btnMore').onclick=()=>openTool('settings');
+$('#pageBack').onclick=()=>{$('#page').classList.remove('on');$('#pageBody').innerHTML=''};
+
+function paintHistory(){
+  const list=$('#histList');const chats=LS.chats;
+  if(!chats.length){list.innerHTML='<div class="ditem" style="color:var(--faint)">No chats yet</div>';return}
+  list.innerHTML=chats.map(c=>'<button class="ditem'+(c.id===LS.cur?' on':'')+'" data-id="'+c.id+'">'+esc(c.title||'Chat')+'</button>').join('');
+  $$('#histList .ditem').forEach(b=>b.onclick=()=>{loadChat(b.dataset.id);openDrawer(false)});
+}
+function newChat(){
+  LS.cur='';$('#thread').innerHTML='';$('#thread').classList.add('hide');$('#empty').classList.remove('hide');
+  $('#topTitle').textContent='Saarthi';setHeader(false);ATT=[];paintAttach();openDrawer(false);
+}
+$('#btnNew').onclick=()=>newChat();
+function saveMsg(who,text,sources){
+  const chats=LS.chats;let c=chats.find(x=>x.id===LS.cur);
+  if(!c){c={id:'c'+Date.now(),title:'',msgs:[]};chats.unshift(c);LS.cur=c.id}
+  c.msgs.push({who:who,text:text,sources:sources||[]});
+  if(!c.title&&who==='me')c.title=text.slice(0,42);
+  LS.chats=chats;
+}
+function loadChat(id){
+  LS.cur=id;const c=LS.chats.find(x=>x.id===id);if(!c)return;
+  $('#empty').classList.add('hide');$('#thread').classList.remove('hide');
+  $('#thread').innerHTML='';c.msgs.forEach(m=>paintMsg(m.who,m.text,m.sources));
+  $('#topTitle').textContent=c.title||'Chat';setHeader(true);
+  $('#main').scrollTop=$('#main').scrollHeight;
+}
+function paintMsg(who,text,sources){
+  const row=document.createElement('div');row.className='row '+(who==='me'?'me':'ai');
+  const b=document.createElement('div');b.className='bubble';b.innerHTML=md(text);
+  if(sources&&sources.length){const s=document.createElement('div');s.className='src';
+    s.innerHTML='<b>Sources</b>'+sources.map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.title||x.url)+'</a>').join('');b.appendChild(s)}
+  row.appendChild(b);$('#thread').appendChild(row);
+  $('#main').scrollTop=$('#main').scrollHeight;return row;
+}
+
+/* ---------- ui state ---------- */
+let ATT=[], WEBSEARCH=false;
+function setHeader(inChat){
+  const pill=$('#hdrPill'), plus=$('#hdrPlus'), more=$('#btnMore');
+  if(!pill)return;
+  pill.classList.toggle('hide',!!inChat);
+  plus.classList.toggle('hide',!inChat);
+  more.classList.toggle('hide',!inChat);
+}
+function paintAttach(){
+  const row=$('#attachRow'); if(!row)return;
+  if(!ATT.length){row.classList.add('hide');row.innerHTML='';return}
+  row.classList.remove('hide');
+  row.innerHTML=ATT.map((f,i)=>'<span class="achip"><b>'+esc(f.name)+'</b><button data-i="'+i+'" aria-label="Remove">&times;</button></span>').join('');
+  $$('#attachRow button').forEach(b=>b.onclick=()=>{ATT.splice(+b.dataset.i,1);paintAttach()});
+}
+function composeText(text){
+  if(!ATT.length)return text;
+  let extra='';
+  ATT.forEach(f=>{
+    if(f.text)extra+='\n\n--- File: '+f.name+' ---\n'+f.text;
+    else extra+='\n\n[Attached: '+f.name+']';
+  });
+  return text+extra;
+}
+function refreshSend(){
+  const taEl=$('#ta'), b=$('#btnSend'), ic=$('#sendIcon');
+  if(!taEl||!b||!ic)return;
+  const has=taEl.value.trim().length>0;
+  b.classList.toggle('voice',!has);
+  b.setAttribute('aria-label',has?'Send':'Voice');
+  ic.innerHTML=has?'<path d="M12 19V5M6 11l6-6 6 6"/>':'<path d="M4 12h3.2l2.4 6L13.4 6l2.2 6H20"/>';
+}
+
+</script>
+<script>
+/* ---------- chat ---------- */
+const ta=$('#ta');
+ta.addEventListener('input',()=>{ta.style.height='auto';ta.style.height=Math.min(120,ta.scrollHeight)+'px'});
+ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();const v=ta.value;ta.value='';ta.style.height='auto';send(v)}});
+$('#btnSend').onclick=()=>{const v=ta.value;ta.value='';send(v)};
+$$('.prompt').forEach(b=>b.onclick=()=>send(b.dataset.q));
+
+function typingRow(){
+  const row=document.createElement('div');row.className='row ai';
+  row.innerHTML='<div class="typing"><i></i><i></i><i></i></div>';
+  $('#thread').appendChild(row);$('#main').scrollTop=$('#main').scrollHeight;return row;
+}
+async function send(text){
+  text=(text||'').trim();if(!text||busy)return;
+  busy=true;$('#btnSend').disabled=true;
+  $('#empty').classList.add('hide');$('#thread').classList.remove('hide');
+  paintMsg('me',text);saveMsg('me',text);
+  if(!$('#topTitle').textContent||$('#topTitle').textContent==='Saarthi')$('#topTitle').textContent=text.slice(0,30);
+  setHeader(true);
+  const t=typingRow();
+  const payload=composeText(text);
+  const r=WEBSEARCH?await api('research',{text:payload},{timeout:90000}):await api('chat',{text:payload});
+  ATT=[];paintAttach();
+  t.remove();busy=false;$('#btnSend').disabled=false;refreshSend();
+  if(!r.ok){
+    if(r.error==='limit')paintMsg('ai','You have used today\'s free limit ('+r.usage.limit+'). It resets tomorrow.');
+    else paintMsg('ai','Something went wrong: '+(r.error||'error'));
+    return;
+  }
+  paintMsg('ai',r.reply,r.sources);saveMsg('ai',r.reply,r.sources);
+  if(r.usage)ME.usage=r.usage;
+  if(voiceOn)speak(r.reply);
+}
+
+$('#btnMic').onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('Voice input is not available in this browser. Try Chrome.');return}
+  if(window.__rec){try{window.__rec.stop()}catch(e){}return}
+  const rec=new SR();rec.lang='hi-IN';rec.interimResults=true;rec.continuous=false;
+  let fin='';
+  rec.onstart=()=>{$('#btnMic').classList.add('rec')};
+  rec.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=x;else it+=x}ta.value=fin||it};
+  rec.onerror=e=>{$('#btnMic').classList.remove('rec');window.__rec=null;toast('Microphone: '+e.error)};
+  rec.onend=()=>{$('#btnMic').classList.remove('rec');window.__rec=null;const v=(ta.value||fin).trim();if(v){ta.value='';send(v)}};
+  window.__rec=rec;try{rec.start()}catch(e){toast('Could not start the microphone')}
+};
+function speak(text){
+  try{
+    if(!('speechSynthesis' in window))return;
+    const clean=String(text).replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/[*#`_>]/g,'');
+    const u=new SpeechSynthesisUtterance(clean.slice(0,700));
+    const hi=/[\u0900-\u097F]/.test(clean);u.lang=hi?'hi-IN':'en-IN';u.rate=.98;u.pitch=1;u.volume=1;
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+function openPage(title,html){$('#page').classList.remove('nohead');$('#pageTitle').textContent=title;$('#pageBody').innerHTML=html;$('#page').classList.add('on')}
+function openTool(tool){
+  if(tool==='research')return toolResearch();
+  if(tool==='browse')return toolBrowse();
+  if(tool==='image')return toolImage();
+  if(tool==='video')return toolVideo();
+  if(tool==='connect')return toolConnect();
+  if(tool==='settings')return toolSettings();
+}
+
+function toolResearch(){
+  openPage('Research','<div class="card"><div class="field"><label>What do you want to find?</label><textarea id="rq" rows="3" placeholder="e.g. Best free video editors for Android"></textarea></div>'+
+    '<button class="btn primary" id="rGo">Search with sources</button></div><div id="rOut" style="margin-top:14px"></div>');
+  $('#rGo').onclick=async()=>{
+    const q=$('#rq').value.trim();if(!q)return;
+    const b=$('#rGo');b.disabled=true;b.innerHTML='<span class="spin"></span> Searching…';
+    $('#rOut').innerHTML='<div class="card"><div class="typing"><i></i><i></i><i></i></div></div>';
+    const r=await api('research',{text:q},{timeout:90000});
+    b.disabled=false;b.textContent='Search with sources';
+    if(!r.ok){$('#rOut').innerHTML='<div class="card note" style="color:var(--danger)">'+esc(r.error||'Failed')+'</div>';return}
+    if(r.usage)ME.usage=r.usage;
+    $('#rOut').innerHTML='<div class="card"><div style="font-size:14.6px;line-height:1.6">'+md(r.reply)+'</div>'+
+      ((r.sources||[]).length?'<div class="src" style="margin-top:10px"><b>Sources</b>'+r.sources.map(s=>'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title||s.url)+'</a>').join('')+'</div>':'')+'</div>';
+  };
+}
+
+function toolBrowse(){
+  openPage('Browse','<div class="card"><div class="field"><label>What do you want to find?</label><textarea id="bq" rows="3" placeholder="e.g. Latest ISRO Gaganyaan status"></textarea></div>'+
+    '<button class="btn primary" id="bGo">Browse pages</button>'+
+    '<p class="note" style="margin:10px 0 0">It opens pages itself and shows every step. It only reads - it never sends, fills a form or buys.</p></div>'+
+    '<div id="bSteps" style="margin-top:14px"></div><div id="bOut" style="margin-top:12px"></div>');
+  $('#bGo').onclick=async()=>{
+    const g=$('#bq').value.trim();if(!g)return;
+    const b=$('#bGo');b.disabled=true;b.innerHTML='<span class="spin"></span> Browsing…';
+    $('#bSteps').innerHTML='<div class="card"><div class="note">Opening pages…</div></div>';
+    const r=await api('browse',{goal:g},{timeout:110000});
+    b.disabled=false;b.textContent='Browse pages';
+    if(!r.ok){$('#bSteps').innerHTML='<div class="card note" style="color:var(--danger)">'+esc(r.error||'Failed')+'</div>';return}
+    if(r.usage)ME.usage=r.usage;
+    $('#bSteps').innerHTML='<div class="card">'+(r.steps||[]).map((s,i)=>'<div class="step"><i>'+(i+1)+'</i><div>'+esc(s.label||s.kind)+(s.url?' <a href="'+esc(s.url)+'" target="_blank" rel="noopener">open</a>':'')+'</div></div>').join('')+'</div>';
+    $('#bOut').innerHTML='<div class="card"><div style="font-size:14.6px;line-height:1.6">'+md(r.answer)+'</div>'+
+      ((r.sources||[]).length?'<div class="src" style="margin-top:10px"><b>Pages read</b>'+r.sources.map(s=>'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title||s.url)+'</a>').join('')+'</div>':'')+'</div>';
+  };
+}
+
+function toolImage(){
+  openPage('Image','<div class="card"><div class="field"><label>Prompt</label><textarea id="ip" rows="3" placeholder="e.g. A futuristic Indian city at sunrise, cinematic"></textarea></div>'+
+    '<button class="btn primary" id="iGo">Generate image</button><p class="note" style="margin:10px 0 0">Free image model · takes 10–20 seconds</p></div><div id="iOut"></div>');
+  $('#iGo').onclick=()=>{
+    const p=$('#ip').value.trim();if(!p)return;
+    const b=$('#iGo');b.disabled=true;b.innerHTML='<span class="spin"></span> Painting…';
+    const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(p)+'?width=768&height=1024&nologo=true&seed='+Math.floor(Math.random()*999999);
+    $('#iOut').innerHTML='<div class="card"><div class="note">Generating image…</div><img class="genimg" id="gi" src="'+url+'" alt=""></div>';
+    const img=$('#gi');
+    img.onload=()=>{b.disabled=false;b.textContent='Generate image'};
+    img.onerror=()=>{b.disabled=false;b.textContent='Generate image';$('#iOut').innerHTML='<div class="card note" style="color:var(--danger)">Image failed. Try again.</div>'};
+    setTimeout(()=>{b.disabled=false;b.textContent='Generate image'},25000);
+  };
+}
+</script>
+<script>
+let scenes=[{text:'Hello! This is Saarthi.'},{text:'In your language, for your work.'}];
+function toolVideo(){
+  openPage('Video','<div class="card"><div class="field"><label>Lines (one per scene)</label><div id="lines"></div>'+
+    '<button class="btn" id="addLine" style="margin-top:8px">+ Add line</button></div>'+
+    '<div class="field"><label>Voice</label><select id="vlang"><option value="hi">Hindi</option><option value="en">English</option><option value="en-IN">English (India)</option><option value="mr">Marathi</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="bn">Bengali</option></select></div>'+
+    '<button class="btn primary" id="vGo">Render video</button>'+
+    '<p class="note" style="margin:10px 0 0">720×1280 vertical · voice and captions · downloads as webm</p></div><div id="vOut"></div>');
+  paintLines();
+  $('#addLine').onclick=()=>{scenes.push({text:''});paintLines()};
+  $('#vGo').onclick=renderVideo;
+}
+function paintLines(){
+  $('#lines').innerHTML=scenes.map((s,i)=>'<div style="display:flex;gap:8px;margin-bottom:8px"><textarea data-i="'+i+'" rows="2" style="flex:1;background:#0F1114;border:1px solid var(--line);border-radius:9px;padding:9px;font-size:14px">'+esc(s.text)+'</textarea><button data-del="'+i+'" style="color:var(--danger);font-size:15px">✕</button></div>').join('');
+  $$('#lines textarea').forEach(t=>t.oninput=e=>{scenes[+e.target.dataset.i].text=e.target.value});
+  $$('#lines button').forEach(b=>b.onclick=e=>{scenes.splice(+e.target.dataset.del,1);paintLines()});
+}
+async function fetchTTS(text,lang){
+  const r=await api('tts',{text:text,lang:lang},{timeout:45000});
+  if(!r.ok||!r.audio)return null;
+  const bin=atob(r.audio),buf=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
+  return buf.buffer;
+}
+async function renderVideo(){
+  const lines=scenes.map(s=>(s.text||'').trim()).filter(Boolean);
+  if(!lines.length){toast('Add at least one line.');return}
+  const b=$('#vGo');b.disabled=true;b.innerHTML='<span class="spin"></span> Rendering…';
+  const lang=$('#vlang').value;
+  $('#vOut').innerHTML='<div class="card"><div class="note" id="vs">Preparing voice…</div></div>';
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const buffers=[];
+    for(let i=0;i<lines.length;i++){
+      $('#vs').textContent='Voice '+(i+1)+'/'+lines.length+'…';
+      const ab=await fetchTTS(lines[i],lang);
+      if(ab){try{buffers.push(await ctx.decodeAudioData(ab.slice(0)))}catch(e){buffers.push(null)}}else buffers.push(null);
+    }
+    const durs=lines.map((t,i)=>buffers[i]?Math.max(1.2,buffers[i].duration+.35):Math.max(2.2,t.length/14));
+    const total=durs.reduce((a,c)=>a+c,0);
+    const W=720,H=1280,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    const g=cv.getContext('2d'),dest=ctx.createMediaStreamDestination();
+    const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+    const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')?'video/webm;codecs=vp9,opus':'video/webm';
+    const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2600000});
+    const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    const done=new Promise(res=>rec.onstop=res);rec.start(200);
+    let off=ctx.currentTime+.15;
+    buffers.forEach((buf,i)=>{if(!buf)return;const src=ctx.createBufferSource();src.buffer=buf;src.connect(dest);src.start(off);off+=durs[i]});
+    const starts=[];let acc=0;durs.forEach(d=>{starts.push(acc);acc+=d});
+    $('#vs').textContent='Rendering video ('+Math.round(total)+'s)…';
+    const t0=performance.now();
+    await new Promise(res=>{
+      function frame(){
+        const el=(performance.now()-t0)/1000;
+        let idx=0;for(let i=0;i<durs.length;i++){if(el>=starts[i]&&el<starts[i]+durs[i]){idx=i;break}if(el>=starts[i])idx=i}
+        g.fillStyle='#0B0D10';g.fillRect(0,0,W,H);
+        g.fillStyle='#16181C';g.fillRect(60,60,W-120,H-120);
+        g.textAlign='center';g.fillStyle='#ECEDEE';g.font='600 52px -apple-system,Roboto,Arial';
+        const words=lines[idx].split(/\s+/);const rows=[];let line='';
+        words.forEach(w=>{const t=line?line+' '+w:w;if(g.measureText(t).width>W-180&&line){rows.push(line);line=w}else line=t});
+        if(line)rows.push(line);
+        const y0=H/2-((rows.length-1)*68)/2;
+        rows.forEach((r,i)=>g.fillText(r,W/2,y0+i*68));
+        g.fillStyle='#9BA1A9';g.font='500 24px -apple-system,Roboto,Arial';g.fillText('Saarthi',W/2,H-80);
+        const prog=Math.min(1,el/total);
+        g.fillStyle='#26292F';g.fillRect(80,H-56,W-160,5);
+        g.fillStyle='#3B82F6';g.fillRect(80,H-56,(W-160)*prog,5);
+        if(el>=total){res();return}
+        requestAnimationFrame(frame);
+      }
+      frame();
+    });
+    rec.stop();await done;
+    const blob=new Blob(chunks,{type:'video/webm'}),url=URL.createObjectURL(blob);
+    $('#vOut').innerHTML='<div class="card"><b>Video ready</b><video id="recPreview" controls playsinline src="'+url+'"></video>'+
+      '<a class="btn primary" style="margin-top:10px" href="'+url+'" download="saarthi-'+Date.now()+'.webm">Download video</a>'+
+      '<p class="note" style="margin-top:8px">'+lines.length+' scenes · '+Math.round(total)+'s · '+Math.round(blob.size/1024)+' KB</p></div>';
+    b.disabled=false;b.textContent='Render video';
+  }catch(e){
+    b.disabled=false;b.textContent='Render video';
+    $('#vOut').innerHTML='<div class="card note" style="color:var(--danger)">Render failed: '+esc(e.message)+'</div>';
+  }
+}
+
+function toolConnect(){
+  const owner=ME.user&&ME.user.owner;
+  const rows=[['Google / Gmail',owner?'Read your inbox and send mail':'Available on the owner account',owner],
+    ['Google Drive','Save files',false],['Slack','Messages and channels',false],
+    ['Notion','Pages and notes',false],['Instagram / YouTube','Posts and analytics',false]];
+  openPage('Connect','<div class="card">'+rows.map(r=>'<div class="rowline"><div class="g"><b>'+r[0]+'</b><span>'+r[1]+'</span></div><span class="pill '+(r[2]?'ok':'')+'">'+(r[2]?'Connected':'Coming')+'</span></div>').join('')+'</div>'+
+    (owner?'<div class="h3">Send an email</div><div class="card"><div class="field"><label>To</label><input id="mTo" type="email" placeholder="name@example.com"></div>'+
+      '<div class="field"><label>Subject</label><input id="mSub" placeholder="Subject"></div>'+
+      '<div class="field"><label>Message</label><textarea id="mBody" rows="4"></textarea></div>'+
+      '<button class="btn" id="mReview">Review before sending</button>'+
+      '<div id="mConfirm" class="hide" style="margin-top:12px"><p class="note" style="margin:0 0 8px">Ye bilkul yehi email jayegi:</p>'+
+      '<div id="mPrev" style="background:#0F1114;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:13.4px;white-space:pre-wrap"></div>'+
+      '<button class="btn primary" id="mSend" style="margin-top:10px">Send now</button></div></div>':'')+
+    '<p class="note" style="margin-top:12px">Email sends from the owner account only. Other connectors need Google verification.</p>');
+  if(owner){
+    let pend=null;
+    $('#mReview').onclick=()=>{
+      const to=$('#mTo').value.trim(),sub=$('#mSub').value.trim(),body=$('#mBody').value;
+      if(!to||!body.trim()){toast('Add a recipient and a message.');return}
+      pend={to:to,subject:sub,body:body};
+      $('#mPrev').textContent='To: '+to+'\nSubject: '+(sub||'(no subject)')+'\n\n'+body;
+      $('#mConfirm').classList.remove('hide');
+    };
+    $('#mSend').onclick=async()=>{
+      if(!pend)return;
+      const b=$('#mSend');b.disabled=true;b.innerHTML='<span class="spin"></span> Sending…';
+      const r=await api('mail',{op:'send',to:pend.to,subject:pend.subject,body:pend.body},{timeout:60000});
+      b.disabled=false;b.textContent='Send now';
+      if(r.ok){toast('Email sent');$('#mConfirm').classList.add('hide');$('#mTo').value='';$('#mSub').value='';$('#mBody').value='';pend=null}
+      else toast('Not sent: '+(r.error||'error'));
+    };
+  }
+}
+
+async function toolSettings(){
+  const u=ME.user||{};
+  openPage('Settings','<div class="card"><div class="rowline"><div class="g"><b>'+esc(u.email||'')+'</b><span>'+(u.owner?'owner · beta':'free plan')+'</span></div></div>'+
+    '<div class="rowline"><div class="g"><b>Usage today</b><span id="usTxt">—</span></div></div>'+
+    '<div class="rowline"><div class="g"><b>Memory</b><span id="memCount">—</span></div><button class="btn" id="memGo" style="width:auto;padding:8px 12px;font-size:13px">Open</button></div>'+
+    (u.owner?'<div class="rowline"><div class="g"><b>Admin</b><span>Users, usage, errors</span></div><button class="btn" id="admGo" style="width:auto;padding:8px 12px;font-size:13px">Open</button></div>':'')+
+    '<div class="rowline"><div class="g"><b>Clear this chat</b><span>On this device</span></div><button class="btn" id="clr" style="width:auto;padding:8px 12px;font-size:13px">Clear</button></div>'+
+    '<div class="rowline"><div class="g"><b>Sign out</b><span>From this device</span></div><button class="btn" id="out" style="width:auto;padding:8px 12px;font-size:13px">Sign out</button></div></div>'+
+    '<p class="note" style="margin-top:12px">Saarthi beta v1 · Free plan: 40 messages a day · Paid plans coming</p>');
+  const m=await api('me');
+  if(m.ok){ME=m;$('#usTxt').textContent=m.usage.used+' / '+m.usage.limit+' messages';$('#memCount').textContent=(m.facts||[]).length+' saved facts'}
+  $('#memGo').onclick=()=>toolMemory((m&&m.facts)||[]);
+  $('#clr').onclick=()=>{LS.chats=LS.chats.filter(c=>c.id!==LS.cur);newChat();toast('Chat cleared')};
+  $('#out').onclick=()=>{LS.t='';LS.u=null;LS.cur='';LS.uid='';localStorage.removeItem('s.chats');location.reload()};
+  if(u.owner&&$('#admGo'))$('#admGo').onclick=async()=>{
+    openPage('Admin','<div class="card"><div class="note">Loading…</div></div>');
+    const r=await api('admin');
+    if(!r.ok){$('#pageBody').innerHTML='<div class="card note" style="color:var(--danger)">'+esc(r.error)+'</div>';return}
+    $('#pageBody').innerHTML='<div class="card"><b>'+r.totals.users+' users</b><div class="note">'+r.totals.messagesToday+' messages today · '+esc(r.totals.day)+'</div></div>'+
+      '<div class="h3">Users</div><div class="card">'+r.users.map(x=>'<div class="rowline"><div class="g"><b>'+esc(x.email)+'</b><span>used '+x.used+'/'+x.limit+' · last '+esc((x.lastSeen||'').slice(0,10))+'</span></div></div>').join('')+'</div>'+
+      '<div class="h3">Recent activity</div><div class="card">'+(r.logs.length?r.logs.map(l=>'<div class="rowline"><div class="g"><b>'+esc(l.kind)+'</b><span>'+esc((l.detail||'').slice(0,100))+'</span></div><span class="pill">'+esc((l.ts||'').slice(11,16))+'</span></div>').join(''):'<div class="note">No logs</div>')+'</div>';
+  };
+}
+function toolMemory(facts){
+  openPage('Memory','<div class="card" id="memList"></div><div class="card" style="margin-top:12px;display:flex;gap:8px">'+
+    '<input id="memNew" placeholder="Remember: ..." style="flex:1;background:#0F1114;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:14px;outline:none">'+
+    '<button class="btn primary" id="memAdd" style="width:auto;padding:11px 14px">Save</button></div>');
+  const paint=f=>{
+    $('#memList').innerHTML=f.length?f.map(x=>'<div class="mem"><p>'+esc(x.text)+'</p><button data-t="'+esc(x.text)+'">✕</button></div>').join(''):'<div class="note">Nothing saved yet. Add something below.</div>';
+    $$('#memList button').forEach(b=>b.onclick=async()=>{const r=await api('mem',{op:'del',text:b.dataset.t});if(r.ok)paint(r.facts)});
+  };
+  paint(facts);
+  $('#memAdd').onclick=async()=>{
+    const t=$('#memNew').value.trim();if(!t)return;
+    const r=await api('mem',{op:'add',text:t});
+    if(r.ok){$('#memNew').value='';paint(r.facts);toast('Saved to memory')}
+  };
+}
+
+function initGoogle(){
+  if(!GOOGLE_CLIENT_ID)return;
+  if(window.google&&google.accounts){renderG();return}
+  const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.defer=true;
+  sc.onload=renderG;document.head.appendChild(sc);
+}
+function renderG(){
+  try{
+    google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:onGoogleCredential});
+    google.accounts.id.renderButton(document.getElementById('gbtn'),{theme:'outline',size:'large',shape:'pill',width:320,text:'continue_with',logo_alignment:'left'});
+  }catch(e){}
+}
+async function onGoogleCredential(resp){
+  if(!resp||!resp.credential)return;
+  const err=document.getElementById('aErr');
+  if(err)err.textContent='Signing in with Google…';
+  const r=await api('gauth',{idToken:resp.credential});
+  if(!r.ok){if(err)err.textContent=r.error||'Google sign-in failed';return}
+  LS.t=r.token;LS.u=r.user;
+  const pg=document.getElementById('page');if(pg)pg.classList.remove('on');
+  boot();
+}
+
+async function boot(){
+  if(!LS.t){showAuth();return}
+  const m=await api('me');
+  if(!m.ok){showAuth();return}
+  ME=m;LS.u=m.user;
+  if(LS.uid&&LS.uid!==m.user.id){localStorage.removeItem('s.chats');LS.cur='';}
+  LS.uid=m.user.id;
+  const name=(m.user.name||m.user.email||'').split('@')[0];
+  $('#greet').textContent='Hi'+(name?', '+name:'')+'! What can I help you with?';
+  setHeader(!!(LS.cur&&LS.chats.find(c=>c.id===LS.cur)));
+  if(LS.cur&&LS.chats.find(c=>c.id===LS.cur))loadChat(LS.cur);
+}
+boot();
+</script>
+<script>
+/* ---------- wiring for the new shell ---------- */
+$('#hdrPlus').onclick=()=>newChat();
+$('#sheetClose').onclick=()=>closeSheet();
+$('#msheetClose').onclick=()=>closeSheet();
+$('#modelChip').onclick=()=>{$('#msheet').classList.add('on');$('#scrim').classList.add('on')};
+$$('.qbtn').forEach(b=>b.onclick=()=>openTool(b.dataset.tool));
+$$('.ditem[data-tool]').forEach(b=>b.onclick=()=>{openDrawer(false);openTool(b.dataset.tool)});
+
+$('#sMemory').onclick=async()=>{closeSheet();const m=await api('me');toolMemory((m&&m.facts)||[])};
+$('#sConnectors').onclick=()=>{closeSheet();toolConnectors()};
+$('#webToggle').onchange=e=>{WEBSEARCH=!!e.target.checked;toast(WEBSEARCH?'Web search on for your next message':'Web search off')};
+
+/* attachments */
+function addFiles(list){
+  Array.from(list||[]).forEach(f=>{
+    const isText=/^text\//.test(f.type||'')||/\.(txt|md|csv|json|html|js|css|log)$/i.test(f.name);
+    if(isText){
+      const r=new FileReader();
+      r.onload=()=>{ATT.push({name:f.name,type:f.type,text:String(r.result||'').slice(0,12000)});paintAttach()};
+      r.readAsText(f);
+    }else{
+      ATT.push({name:f.name,type:f.type,text:''});paintAttach();
+      if(/^image\//.test(f.type||''))toast('Photo attached. Saarthi cannot read images yet.');
+    }
+  });
+}
+$('#tCamera').onclick=()=>$('#fCamera').click();
+$('#tPhotos').onclick=()=>$('#fPhotos').click();
+$('#tFiles').onclick=()=>$('#fFiles').click();
+['fCamera','fPhotos','fFiles'].forEach(id=>{
+  const el=document.getElementById(id);
+  el.onchange=e=>{addFiles(e.target.files);e.target.value='';closeSheet()};
+});
+
+/* composer buttons */
+$('#btnSend').onclick=()=>{
+  const v=$('#ta').value.trim();
+  if(!v){voiceOn=true;$('#btnMic').click();return}
+  $('#ta').value='';$('#ta').style.height='auto';refreshSend();send(v);
+};
+$('#ta').addEventListener('input',refreshSend);
+refreshSend();
+
+/* connectors */
+function toolConnectors(){
+  const u=ME.user||{}, owner=!!u.owner;
+  const connected='<div class="rowline"><div class="g"><b>Google account</b><span>'+esc(u.email||'signed in')+'</span></div><span class="pill ok">Connected</span></div>'+
+    (owner?'<div class="rowline"><div class="g"><b>Gmail</b><span>Read your inbox and send mail</span></div><span class="pill ok">Connected</span></div>':'');
+  const avail=[['Google Calendar','See and add events'],['Google Drive','Save files'],['Slack','Messages and channels'],['Notion','Pages and notes'],['Instagram / YouTube','Posts and analytics']];
+  openPage('Connectors',
+    '<div class="h3" style="margin-top:0">Connected</div><div class="card">'+connected+'</div>'+
+    '<div class="h3">Available</div><div class="card">'+avail.map(a=>'<div class="rowline"><div class="g"><b>'+a[0]+'</b><span>'+a[1]+'</span></div><button class="btn" data-c="'+esc(a[0])+'" style="width:auto;padding:7px 12px;font-size:12.5px">Connect</button></div>').join('')+'</div>'+
+    (owner?'<div class="h3">Send an email</div><div class="card"><div class="field"><label>To</label><input id="mTo" type="email" placeholder="name@example.com"></div>'+
+      '<div class="field"><label>Subject</label><input id="mSub" placeholder="Subject"></div>'+
+      '<div class="field"><label>Message</label><textarea id="mBody" rows="4"></textarea></div>'+
+      '<button class="btn" id="mReview">Review before sending</button>'+
+      '<div id="mConfirm" class="hide" style="margin-top:12px"><p class="note" style="margin:0 0 8px">This is exactly what will be sent:</p>'+
+      '<div id="mPrev" style="background:#0F1114;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:13.4px;white-space:pre-wrap"></div>'+
+      '<button class="btn primary" id="mSend" style="margin-top:10px">Send now</button></div></div>':'')+
+    '<p class="note" style="margin-top:12px">Google Calendar, Drive and the rest need Google verification before they can connect. Email sends from the owner account only, and only after you press Send.</p>');
+  $$('#pageBody button[data-c]').forEach(b=>b.onclick=()=>toast(b.dataset.c+' needs Google verification first'));
+  if(owner){
+    let pend=null;
+    $('#mReview').onclick=()=>{
+      const to=$('#mTo').value.trim(),sub=$('#mSub').value.trim(),body=$('#mBody').value;
+      if(!to||!body.trim()){toast('Add a recipient and a message.');return}
+      pend={to:to,subject:sub,body:body};
+      $('#mPrev').textContent='To: '+to+'\nSubject: '+(sub||'(no subject)')+'\n\n'+body;
+      $('#mConfirm').classList.remove('hide');
+    };
+    $('#mSend').onclick=async()=>{
+      if(!pend)return;
+      const b=$('#mSend');b.disabled=true;b.innerHTML='<span class="spin"></span> Sending…';
+      const r=await api('mail',{op:'send',to:pend.to,subject:pend.subject,body:pend.body},{timeout:60000});
+      b.disabled=false;b.textContent='Send now';
+      if(r.ok){toast('Email sent');$('#mConfirm').classList.add('hide');$('#mTo').value='';$('#mSub').value='';$('#mBody').value='';pend=null}
+      else toast('Not sent: '+(r.error||'error'));
+    };
+  }
+}
+
+</script>
+</body>
+</html>
