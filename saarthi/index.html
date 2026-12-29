@@ -1175,13 +1175,13 @@ function toolConnectors(){
     '<p class="note" style="margin-top:12px">Nothing here connects on its own, and Saarthi never sends anything without your press.</p>');
 
   function filterCat(){
-    const box=$('#catQ'); if(!box||!$('#catList'))return;
+    const box=$('#catQ'); if(!box||!$$('#catList'))return;
     const v=(box.value||'').trim().toLowerCase();
-    $('#catList [data-name]').forEach(row=>{
+    $$('#catList [data-name]').forEach(row=>{
       const hit=!v||row.dataset.name.indexOf(v)>=0;
       row.classList.toggle('hide',!hit||row.classList.contains('gone'));
     });
-    $('#catList [data-gcard]').forEach(card=>{
+    $$('#catList [data-gcard]').forEach(card=>{
       const any=[...card.querySelectorAll('[data-name]')].some(r=>!r.classList.contains('hide'));
       card.classList.toggle('hide',!any);
       const head=document.querySelector('#catList [data-g="'+card.dataset.gcard+'"]');
@@ -1193,7 +1193,7 @@ function toolConnectors(){
   let items=[];
   const paint=list=>{
     items=list||[];
-    const box=$('#myConn');if(!box)return;
+    const box=$$('#myConn');if(!box)return;
     const rows=[];
     rows.push('<div class="crow">'+gl('mail')+'<div class="g"><b>Google account</b><span>'+esc(u.email||'signed in')+'</span></div><span class="pill ok">Connected</span></div>');
     if(owner)rows.push('<div class="crow wrap">'+gl('mail')+'<div class="g"><b>Gmail</b><span>Reads your inbox, sends only after you approve</span></div><span class="pill ok">Connected</span></div>');
@@ -1202,19 +1202,19 @@ function toolConnectors(){
     box.innerHTML=rows.join('');
     const taken=items.map(it=>String(it.name||'').toLowerCase()).filter(Boolean);
     if(owner)taken.push('gmail');
-    $('#catList [data-name]').forEach(row=>{
+    $$('#catList [data-name]').forEach(row=>{
       const nm=row.dataset.name;
       row.classList.toggle('gone',taken.some(t=>nm===t||nm.indexOf(t)===0));
     });
     filterCat();
-    $('#myConn [data-test]').forEach(b=>b.onclick=async()=>{
+    $$('#myConn [data-test]').forEach(b=>b.onclick=async()=>{
       b.disabled=true;b.textContent='Testing...';
       const r=await api('conn',{op:'test',id:b.dataset.test},{timeout:45000});
       b.disabled=false;b.textContent='Test';
       if(r.ok)toast('Reached it. HTTP '+(r.status||200)+(r.snippet?' - '+r.snippet.slice(0,60):''));
       else toast('No answer: '+(r.error||('HTTP '+r.status)));
     });
-    $$('#myConn [data-del]').forEach(b=>b.onclick=async()=>{
+    $$$('#myConn [data-del]').forEach(b=>b.onclick=async()=>{
       const r=await api('conn',{op:'del',id:b.dataset.del});
       if(r.ok){paint(r.items||[]);toast('Removed')}else toast(r.error||'Could not remove');
     });
@@ -1247,7 +1247,7 @@ function toolConnectors(){
     if(r.ok){toast(name+' connected');toolConnectors()}
     else toast(r.error||'Could not connect');
   };
-  $$('#catList [data-conn]').forEach(b=>b.onclick=()=>askToken(+b.dataset.conn));
+  $$$('#catList [data-conn]').forEach(b=>b.onclick=()=>askToken(+b.dataset.conn));
 
   $('#cnAdd').onclick=async()=>{
     const name=$('#cnName').value.trim(), url=$('#cnUrl').value.trim(), key=$('#cnKey').value.trim();
