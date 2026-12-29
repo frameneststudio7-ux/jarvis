@@ -615,12 +615,33 @@ $('#btnMic').onclick=()=>{
   rec.onend=()=>{$('#btnMic').classList.remove('rec');window.__rec=null;const v=(ta.value||fin).trim();if(v){ta.value='';send(v)}};
   window.__rec=rec;try{rec.start()}catch(e){toast('Could not start the microphone')}
 };
+const VOICE_OPTS=[['auto','Match my language'],['hi-f','Hindi - female'],['hi-m','Hindi - male'],['en-f','English - female'],['en-m','English - male']];
+function voicePref(){return LS.voice||'auto'}
+function pickVoice(hi){
+  try{
+    const vs=speechSynthesis.getVoices()||[];
+    const pref=voicePref();
+    const lang=pref==='auto'?(hi?'hi':'en'):pref.split('-')[0];
+    const wantF=pref==='auto'?true:pref.slice(-1)==='f';
+    const cands=vs.filter(v=>String(v.lang||'').toLowerCase().indexOf(lang)===0);
+    if(!cands.length)return null;
+    const fem=/female|woman|priya|neerja|kalpana|heera|swara|samantha|zira|veena|lekha/i;
+    const male=/male|man|ravi|madhur|hemant|prabhat|rishi|daniel|alex|rakesh/i;
+    const scored=cands.map(v=>{const n=v.name||'';let sc=0;if(fem.test(n))sc+=wantF?2:-2;if(male.test(n))sc+=wantF?-2:2;if(v.localService)sc+=1;return {v:v,sc:sc}});
+    scored.sort((a,b)=>b.sc-a.sc);
+    return scored[0].v;
+  }catch(e){return null}
+}
 function speak(text){
   try{
     if(!('speechSynthesis' in window))return;
     const clean=String(text).replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/[*#`_>]/g,'');
     const u=new SpeechSynthesisUtterance(clean.slice(0,700));
-    const hi=/[\u0900-\u097F]/.test(clean);u.lang=hi?'hi-IN':'en-IN';u.rate=.98;u.pitch=1;u.volume=1;
+    const hi=/[\u0900-\u097F]/.test(clean);
+    const pref=voicePref();
+    u.lang=pref==='auto'?(hi?'hi-IN':'en-IN'):(pref.split('-')[0]==='hi'?'hi-IN':'en-IN');
+    const v=pickVoice(hi); if(v){u.voice=v;if(v.lang)u.lang=v.lang}
+    u.rate=.98;u.pitch=1;u.volume=1;
     speechSynthesis.cancel();speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -810,11 +831,15 @@ async function toolSettings(){
     '<div class="rowline"><div class="g"><b>Usage today</b><span id="usTxt">—</span></div></div>'+
     '<div class="rowline"><div class="g"><b>Memory</b><span id="memCount">—</span></div><button class="btn" id="memGo" style="width:auto;padding:8px 12px;font-size:13px">Open</button></div>'+
     (u.owner?'<div class="rowline"><div class="g"><b>Admin</b><span>Users, usage, errors</span></div><button class="btn" id="admGo" style="width:auto;padding:8px 12px;font-size:13px">Open</button></div>':'')+
+    '<div class="rowline"><div class="g"><b>Voice</b><span>Which voice reads replies aloud</span></div><select id="vSel" style="background:var(--surface2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px;font-size:12.5px;max-width:150px">'+VOICE_OPTS.map(o=>'<option value="'+o[0]+'"'+(voicePref()===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'+
+    '<div class="rowline"><div class="g"><b>Hear a sample</b><span>Plays one line in the chosen voice</span></div><button class="btn" id="vTest" style="width:auto;padding:8px 12px;font-size:13px">Play</button></div>'+
     '<div class="rowline"><div class="g"><b>Clear this chat</b><span>On this device</span></div><button class="btn" id="clr" style="width:auto;padding:8px 12px;font-size:13px">Clear</button></div>'+
     '<div class="rowline"><div class="g"><b>Sign out</b><span>From this device</span></div><button class="btn" id="out" style="width:auto;padding:8px 12px;font-size:13px">Sign out</button></div></div>'+
     '<p class="note" style="margin-top:12px">Saarthi beta v1 · Free plan: 40 messages a day · Paid plans coming</p>');
   const m=await api('me');
   if(m.ok){ME=m;$('#usTxt').textContent=m.usage.used+' / '+m.usage.limit+' messages';$('#memCount').textContent=(m.facts||[]).length+' saved facts'}
+  $('#vSel').onchange=e=>{LS.voice=e.target.value;toast('Voice set');speak('Namaste. This is how I will sound.')};
+  $('#vTest').onclick=()=>speak('Namaste. Main Saarthi hoon. This is how I sound.');
   $('#memGo').onclick=()=>toolMemory((m&&m.facts)||[]);
   $('#clr').onclick=()=>{LS.chats=LS.chats.filter(c=>c.id!==LS.cur);newChat();toast('Chat cleared')};
   $('#out').onclick=()=>{LS.t='';LS.u=null;LS.cur='';LS.uid='';localStorage.removeItem('s.chats');location.reload()};
@@ -871,6 +896,8 @@ async function boot(){
   const m=await api('me');
   if(!m.ok){showAuth();return}
   ME=m;LS.u=m.user;
+  document.title=APP_NAME;
+  try{speechSynthesis.getVoices()}catch(e){}
   if(LS.uid&&LS.uid!==m.user.id){localStorage.removeItem('s.chats');LS.cur='';}
   LS.uid=m.user.id;
   const name=(m.user.name||m.user.email||'').split('@')[0];
