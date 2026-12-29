@@ -34,11 +34,11 @@ header.top{display:flex;align-items:center;gap:4px;padding:8px 8px;border-bottom
 .hdr-pill{height:30px;padding:0 12px;border-radius:99px;border:1px solid var(--line);
   font-size:12.5px;font-weight:600;color:var(--ink);display:grid;place-items:center;margin-right:4px}
 .hdr-pill:active{background:var(--surface2)}
-main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.inner{max-width:720px;margin:0 auto;padding:0 16px}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
+.inner{max-width:720px;margin:0 auto;padding:0 16px;width:100%;flex:1;display:flex;flex-direction:column}
 
 /* empty */
-.empty{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
   text-align:center;padding:20px 0 40px}
 .empty h1{font-size:20px;line-height:1.4;font-weight:500;letter-spacing:-.01em;margin:0 0 18px;max-width:290px;color:var(--ink)}
 .quick{display:flex;gap:10px;justify-content:center}
@@ -46,7 +46,10 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .qbtn:active{background:var(--surface2);color:var(--ink)}
 
 /* messages */
-.thread{padding:16px 0 8px;display:flex;flex-direction:column;gap:16px}
+.thread{padding:16px 0 8px;display:flex;flex-direction:column;gap:16px;width:100%}
+.acts{display:flex;gap:4px;margin-top:8px}
+.acts button{width:30px;height:30px;border-radius:9px;color:var(--muted);display:grid;place-items:center}
+.acts button:active{background:var(--surface2)}
 .row{display:flex}
 .row.me{justify-content:flex-end}
 .bubble{max-width:86%;padding:10px 14px;border-radius:18px;font-size:15px;line-height:1.55;
@@ -465,6 +468,14 @@ function paintMsg(who,text,sources){
   if(sources&&sources.length){const s=document.createElement('div');s.className='src';
     s.innerHTML='<b>Sources</b>'+sources.map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.title||x.url)+'</a>').join('');b.appendChild(s)}
   row.appendChild(b);$('#thread').appendChild(row);
+  if(who!=='me'){
+    const acts=document.createElement('div');acts.className='acts';
+    acts.innerHTML='<button data-a="copy" aria-label="Copy"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg></button>'+
+      '<button data-a="speak" aria-label="Read aloud"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l4 3.5v-11L7 10z"/><path d="M15.5 9a4 4 0 0 1 0 6"/></svg></button>';
+    row.appendChild(acts);
+    acts.querySelector('[data-a=copy]').onclick=()=>{try{navigator.clipboard.writeText(text);toast('Copied')}catch(e){toast('Could not copy')}};
+    acts.querySelector('[data-a=speak]').onclick=()=>speak(text);
+  }
   $('#main').scrollTop=$('#main').scrollHeight;return row;
 }
 
@@ -809,7 +820,7 @@ async function boot(){
   if(LS.uid&&LS.uid!==m.user.id){localStorage.removeItem('s.chats');LS.cur='';}
   LS.uid=m.user.id;
   const name=(m.user.name||m.user.email||'').split('@')[0];
-  $('#greet').textContent='Hi'+(name?', '+name:'')+'! What can I help you with?';
+  $('#greet').textContent='Hi! What can I help you with?';
   setHeader(!!(LS.cur&&LS.chats.find(c=>c.id===LS.cur)));
   if(LS.cur&&LS.chats.find(c=>c.id===LS.cur))loadChat(LS.cur);
 }
