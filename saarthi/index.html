@@ -60,6 +60,8 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-d
 .crow .g{flex:1;min-width:0}
 .crow .g b{display:block;font-weight:550;font-size:14.5px}
 .crow .g span{display:block;color:var(--muted);font-size:12.6px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow.wrap{align-items:flex-start}
+.crow.wrap .g span{white-space:normal;line-height:1.45;overflow:visible}
 .gl{width:30px;height:30px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;color:var(--ink);flex:none}
 .cbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:550}
 .cbtn:active{background:var(--surface2)}
@@ -989,7 +991,7 @@ function toolConnectors(){
   openPage('Connectors',
     '<div class="h3" style="margin-top:0">Connected</div><div class="card">'+
       '<div class="crow">'+gl('mail')+'<div class="g"><b>Google account</b><span>'+esc(u.email||'signed in')+'</span></div><span class="pill ok">Connected</span></div>'+
-      (owner?trow('mail','Gmail','Reads your inbox, sends only after you approve','Connected'):'')+
+      (owner?'<div class="crow wrap">'+gl('mail')+'<div class="g"><b>Gmail</b><span>Reads your inbox, sends only after you approve</span></div><span class="pill ok">Connected</span></div>':'')+
     '</div>'+
     '<div class="h3">Tools in this app</div><div class="card">'+TOOLS.map(t=>trow(t[0],t[1],t[2],t[3],t[4])).join('')+'</div>'+
     '<div class="h3">Models</div><div class="card">'+MODELS.map(m=>trow(m[0],m[1],m[2],m[3])).join('')+'</div>'+
@@ -1003,7 +1005,7 @@ function toolConnectors(){
       '<p class="note" style="margin-top:10px">The address is called from our server when you press Test. The key is stored on our server and never shown again after you save it.</p>'+
     '</div>'+
     '<div class="h3">Not available yet</div><div class="card">'+
-      CONN_NA.map(a=>'<div class="crow"><div class="g"><b>'+a[0]+'</b><span>'+a[1]+'</span></div><span class="pill off">Off</span></div>').join('')+
+      CONN_NA.map(a=>'<div class="crow wrap"><div class="g"><b>'+a[0]+'</b><span>'+a[1]+'</span></div><span class="pill off">Off</span></div>').join('')+
     '</div>'+
     (owner?'<div class="h3">Send an email</div><div class="card"><div class="field"><label>To</label><input id="mTo" type="email" placeholder="name@example.com"></div>'+
       '<div class="field"><label>Subject</label><input id="mSub" placeholder="Subject"></div>'+
