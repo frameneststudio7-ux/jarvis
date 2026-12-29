@@ -859,7 +859,7 @@ function toolEveryday(mode){
     }else if(r.kind==='wiki'){
       h='<div class="card"><div class="h3" style="margin-top:0">'+esc(r.title)+'</div><div style="font-size:14.4px;line-height:1.6">'+esc(r.extract)+'</div><div class="src"><b>Source</b><a href="'+esc(r.url)+'" target="_blank" rel="noopener">Wikipedia</a></div></div>';
     }else if(r.kind==='define'){
-      h='<div class="card"><div class="h3" style="margin-top:0">'+esc(r.word)+(r.phonetic?' <span class="note">'+esc(r.phonetic)+'</span>':'')+'</div>'+
+      h='<div class="card"><div class="h3" style="margin-top:0">'+esc(r.word)+'</div>'+
         (r.meanings||[]).map(m=>'<div style="padding:7px 0;border-top:1px solid var(--line)"><b style="display:block;font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase">'+esc(m.pos)+'</b><div style="font-size:14.2px;line-height:1.55;margin-top:3px">'+esc(m.text)+'</div>'+(m.example?'<div class="note" style="font-style:italic">"'+esc(m.example)+'"</div>':'')+'</div>').join('')+
         '<div class="src"><b>Source</b><a href="https://dictionaryapi.dev/" target="_blank" rel="noopener">dictionaryapi.dev</a></div></div>';
     }else if(r.kind==='fx'){
