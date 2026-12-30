@@ -1108,6 +1108,7 @@ async function onGoogleCredential(resp){
 }
 
 async function boot(){
+  applyTheme(LS.theme||'light');
   if(!LS.t){showAuth();return}
   const m=await api('me');
   if(!m.ok){showAuth();return}
